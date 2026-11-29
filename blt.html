@@ -1188,6 +1188,8 @@ $('projInput').addEventListener('change',async ev=>{
       return o;
     });
     activeSpk=speakers[0];renderSpkBar();
+    mainTextName=p.mainTextName==='text0'?'text0':'text';
+    customPreset=Array.isArray(p.customPreset?.tiers)?p.customPreset:null;
     tiersDef=Array.isArray(p.tiersDef)?p.tiersDef.filter(t=>t&&t.name):[];
     morphSrc=typeof p.morphSrc==='string'?p.morphSrc:'text';
     applyMorphSeps(Array.isArray(p.morphSeps)?p.morphSeps.join(''):(typeof p.morphSeps==='string'?p.morphSeps:'-=+'));
@@ -1214,11 +1216,40 @@ $('projInput').addEventListener('change',async ev=>{
 $('eafInput').addEventListener('change',async ev=>{
   const f=ev.target.files[0];if(!f)return;
   if(!env){alert('先にWAVファイルを読み込んでください');ev.target.value='';return}
-  try{ importEaf(await f.text()); }
+  try{ await importEaf(await f.text()); }
   catch(e){alert('.eafを取り込めませんでした：'+e.message)}
   ev.target.value='';
 });
-function importEaf(xmlText){
+async function chooseEafTextTiers(choices,lname){
+  const selected=new Map();
+  if(choices.size){
+    const en=document.documentElement.lang==='en';
+    const dlg=document.createElement('dialog');
+    dlg.style.cssText='max-width:min(32rem,85vw);border:1px solid #888;border-radius:8px;padding:1.3em';
+    const form=document.createElement('form');form.method='dialog';dlg.append(form);
+    const title=document.createElement('h3');title.textContent=en?'Import EAF tiers':'EAFの層を取り込む';form.append(title);
+    const note=document.createElement('p');note.textContent=en?'Choose the main transcription. Times come from the original timed tier.':'発話時刻は元の最上位層から取得します。本文として表示する層を選んでください。';form.append(note);
+    for(const [id,{root,names}] of choices){
+      const row=document.createElement('p'), label=document.createElement('label'), select=document.createElement('select');
+      label.append(id+(en?' → main text ':' → 本文 '),select);
+      for(const name of [...names,lname(root.id)])select.add(new Option(name,name));
+      const keep=document.createElement('input');keep.type='checkbox';keep.checked=!/^ipa$/i.test(lname(root.id));
+      const keepLabel=document.createElement('label');keepLabel.append(keep,en?' Keep original top tier as an additional tier':'元の最上位層も追加の層として取り込む');
+      select.onchange=()=>{keep.disabled=select.value===lname(root.id)};
+      row.append(label,document.createElement('br'),keepLabel);form.append(row);
+      selected.set(id,{select,keep});
+    }
+    for(const [value,label] of [['import',en?'Import':'取り込む'],['cancel',en?'Cancel':'キャンセル']]){
+      const btn=document.createElement('button');btn.type='submit';btn.value=value;btn.textContent=label;form.append(btn);
+    }
+    document.body.append(dlg);
+    const closed=new Promise(resolve=>dlg.addEventListener('close',resolve,{once:true}));
+    dlg.showModal();await closed;dlg.remove();
+    if(dlg.returnValue!=='import')return null;
+  }
+  return selected;
+}
+async function importEaf(xmlText){
   const doc=new DOMParser().parseFromString(xmlText,'text/xml');
   if(doc.querySelector('parsererror'))throw new Error('XMLを解析できません');
   // 時間スロット
@@ -1273,7 +1304,6 @@ function importEaf(xmlText){
     return {id:t.getAttribute('TIER_ID'),parent:t.getAttribute('PARENT_REF'),part:t.getAttribute('PARTICIPANT'),
       align:ty.align,cons:ty.cons,anns};
   });
-  const byId={}; tiers.forEach(t=>byId[t.id]=t);
   const childrenOf={}; tiers.forEach(t=>{if(t.parent)(childrenOf[t.parent]=childrenOf[t.parent]||[]).push(t)});
   const lname=id=>String(id).split('@')[0];   // @話者 を外したレイヤー名
   const spkOf=t=>{const m=String(t.id).match(/@(.+)$/);return m?m[1]:(t.part?t.part.split(/\s+/)[0]:null)};
@@ -1284,83 +1314,111 @@ function importEaf(xmlText){
   if(!textTiers.length)textTiers=rootAligned.filter(t=>t.anns.some(a=>a.kind==='al'&&a.t0!=null&&a.t1!=null));
   if(!textTiers.length)throw new Error('テキスト層（時間整列の注釈がある、親を持たない層）が見つかりません。\nこのファイルの層: '+(tiers.map(t=>t.id+(t.parent?'（親: '+t.parent+'）':'')).join('・')||'なし'));
   const indepTiers=rootAligned.filter(t=>!textTiers.includes(t));   // topic など独立した時間整列層
-  // morph層＝Symbolic_Subdivision
-  const isMorphTier=t=>t.cons==='Symbolic_Subdivision';
-  // 各テキスト層→話者→レコード
-  const newSpeakers=[], recs=[], recByAid={};
+  const isSub=t=>t.cons==='Symbolic_Subdivision'||t.cons==='Time_Subdivision';
+  const descendants=t=>(childrenOf[t.id]||[]).flatMap(c=>[c,...descendants(c)]);
+  // 時間を提供する層と本文を提供する層を独立に決める。話者ごとに同じ階層名を扱う。
+  const choices=new Map();
+  for(const root of textTiers){
+    const base=lname(root.id);
+    if(/^(text|text0)$/i.test(base))continue;
+    const names=descendants(root).filter(t=>/^(text0|text)$/i.test(lname(t.id))&&t.anns.length)
+      .map(t=>lname(t.id)).sort((a,b)=>b.length-a.length);
+    if(names.length)choices.set(root.id,{root,names:[...new Set(names)]});
+  }
+  const selected=await chooseEafTextTiers(choices,lname);
+  if(!selected)return;
+  const primary=root=>selected.get(root.id)?.select.value||lname(root.id);
+  const mainName=textTiers.every(root=>primary(root).toLowerCase()==='text0')?'text0':'text';
+  // text はBLTの固定フィールド名なので、元の従属 text は別のキーで保持する。
+  const sourceText='text (EAF)';
+  const segLayers=new Set(), morphLayers=new Set(), recs=[];
+  const sourceParents=new Set();
   let spkAuto=64;
-  textTiers.forEach(tt=>{
-    let spk=spkOf(tt); if(!spk)spk=String.fromCharCode(++spkAuto);
-    if(!newSpeakers.includes(spk))newSpeakers.push(spk);
-    tt.anns.filter(a=>a.kind==='al'&&a.t0!=null&&a.t1!=null).forEach(a=>{
-      const r={aid:a.id,t0:a.t0/1000,t1:a.t1/1000,spk,text:a.val,note:'',tv:{},_textTier:tt.id};
-      recs.push(r);recByAid[a.id]=r;
+  for(const root of textTiers){
+    const name=primary(root), rootName=lname(root.id);
+    const spk=spkOf(root)||String.fromCharCode(++spkAuto);
+    const rootNodes=root.anns.filter(a=>a.kind==='al'&&a.t0!=null&&a.t1!=null).map(a=>{
+      const r={t0:a.t0/1000,t1:a.t1/1000,spk,text:name===rootName?a.val:'',note:'',tv:Object.create(null)};
+      if(name!==rootName&&selected.get(root.id)?.keep.checked){segLayers.add(rootName);r.tv[rootName]=a.val;}
+      recs.push(r);return {a,r};
     });
-  });
-  // レイヤー定義を集める
-  const segLayers=new Set(), morphLayers=new Set();
-  let transTierId=null;
-  // テキストの直接の子（区間系）。translation系のひとつを trans に
-  textTiers.forEach(tt=>{
-    (childrenOf[tt.id]||[]).forEach(ct=>{
-      if(isMorphTier(ct))return;   // morphは別処理
-      const nm=lname(ct.id);
-      if(!transTierId&&/^(translation|trans|free|訳)$/i.test(nm)){transTierId=ct.id;}
-    });
-  });
-  // 区間系の子層を割り当て
-  textTiers.forEach(tt=>{
-    (childrenOf[tt.id]||[]).forEach(ct=>{
-      if(isMorphTier(ct))return;
-      const nm=lname(ct.id);
-      ct.anns.forEach(a=>{const r=recByAid[a.ref];if(!r)return;
-        if(ct.id===transTierId){r.note=a.val;return;}
-        if(nm==='spk'){if(a.val)r.spk=a.val;return;}        // BLT書き出しの spk 層→話者
-        if(nm==='ID'||nm==='id'){if(a.val)r.idEaf=a.val;return;}  // ID 層→レコードID
-        if(nm==='bdr'||nm==='wbdr')return;                   // 計算層は再計算するので取り込まない
-        r.tv[nm]=a.val; if(a.val)segLayers.add(nm);
-      });
-    });
-  });
-  // morph層＝テキスト配下の Symbolic_Subdivision チェーンの最下層（葉）。
-  // text→word→morph のように中間subdivision（語など）が挟まっても葉の形態素まで降りる。
-  const morphAidInfo={};   // 形態素注釈id -> {r, idx}
-  const hasSubdivChild=t=>(childrenOf[t.id]||[]).some(isMorphTier);
-  // ある親注釈の子注釈を PREVIOUS で順序付けして返す
-  const orderedChildren=(tier,parentAid)=>{
-    const arr=tier.anns.filter(a=>a.ref===parentAid);
-    if(arr.length<2)return arr.slice();
-    const next={}; arr.forEach(a=>{if(a.prev)next[a.prev]=a});
-    const start=arr.find(a=>!a.prev)||arr[0]; const ordered=[]; let cur=start, guard=0;
-    while(cur&&guard++<9999){ordered.push(cur);cur=next[cur.id]}
-    if(ordered.length!==arr.length){ordered.length=0;arr.forEach(a=>ordered.push(a))}
-    return ordered;
-  };
-  textTiers.forEach(tt=>{
-    (childrenOf[tt.id]||[]).filter(isMorphTier).forEach(topSub=>{
-      // 葉subdivision（gloss/pos等の関連層が付く層）を特定
-      let leaf=topSub; while(hasSubdivChild(leaf)){leaf=(childrenOf[leaf.id]||[]).find(isMorphTier);}
-      // 中間subdivisionを再帰的に降りて葉の形態素注釈を平坦化
-      const collectMorphs=(subTier,parentAid)=>{
-        const kids=orderedChildren(subTier,parentAid);
-        if(!hasSubdivChild(subTier))return kids;   // 葉＝形態素
-        const childSub=(childrenOf[subTier.id]||[]).find(isMorphTier);
-        let out=[]; kids.forEach(k=>{out=out.concat(collectMorphs(childSub,k.id))}); return out;
-      };
-      recs.forEach(r=>{
-        if(r._textTier!==tt.id)return;
-        const ms=collectMorphs(topSub,r.aid); if(!ms.length)return;
-        r.morphs=ms.map(a=>a.val);
-        ms.forEach((a,idx)=>morphAidInfo[a.id]={r,idx});
-      });
-      // 葉(morph)層の Symbolic_Association 子（gloss/pos等）→ 形態素レベル層
-      (childrenOf[leaf.id]||[]).filter(ct=>!isMorphTier(ct)).forEach(gt=>{
-        const nm=lname(gt.id); let any=false;
-        gt.anns.forEach(a=>{const m=morphAidInfo[a.ref];if(m){m.r.tv[nm]=m.r.tv[nm]||[];m.r.tv[nm][m.idx]=a.val; if((a.val||'').length)any=true;}});
-        if(any)morphLayers.add(nm);
-      });
-    });
-  });
+    function visit(parent,parents){
+      const parentMap=new Map(parents.map(p=>[p.a.id,p]));
+      for(const tier of childrenOf[parent.id]||[]){
+        const nm=lname(tier.id);
+        const groups=new Map();
+        for(const a of tier.anns){
+          let p=parentMap.get(a.ref);
+          // 時刻付きの従属層は、その親層内で一意に包含する区間へ割り当てる。
+          if(a.kind==='al'&&a.t0!=null&&a.t1!=null){
+            const hits=parents.filter(n=>n.begin<=a.t0&&a.t1<=n.end);
+            if(hits.length===1)p=hits[0];
+          }
+          if(!p)continue;
+          if(!groups.has(p))groups.set(p,[]);
+          groups.get(p).push(a);
+        }
+        const nodes=[];
+        for(const p of parents){
+          const group=groups.get(p)||[];
+          let order=group;
+          if(group.some(a=>a.prev)){
+            const next=new Map(group.map(a=>[a.prev,a])), chain=[], seen=new Set();
+            let a=next.get(null);
+            while(a&&!seen.has(a)){chain.push(a);seen.add(a);a=next.get(a.id);}
+            if(chain.length===group.length)order=chain;
+          }else if(group.length>1&&group[0].kind==='al')order=group.sort((a,b)=>a.t0-b.t0);
+          for(const a of order)nodes.push({a,r:p.r,mi:p.mi,width:p.width,begin:a.t0??p.begin,end:a.t1??p.end});
+        }
+        if(!nodes.length)continue;
+        const isMorph=/^morph$/i.test(nm)||(isSub(tier)&&!parents.some(p=>p.mi!==undefined)&&
+          !/^(text0?|gloss|pos)$/i.test(nm)&&!descendants(tier).some(t=>isSub(t)||/^morph$/i.test(lname(t.id))));
+        const key=nm==='text'?sourceText:nm;
+        if(isMorph){
+          const pn=lname(parent.id);
+          sourceParents.add(pn===name?'text':pn==='text'?sourceText:pn);
+        }
+        for(const node of nodes){
+          const {a,r}=node;
+          if(isMorph){
+            const pieces=tier.cons==='Symbolic_Association'?a.val.split(/\s+/).flatMap(w=>w.split(SEP_SPLIT)).filter(Boolean):[];
+            const forms=pieces.length>1?pieces:[a.val];
+            r.morphs??=[];node.mi=r.morphs.length;node.width=forms.length;r.morphs.push(...forms);
+          }else if(node.mi!==undefined){
+            if(nm==='bdr'||nm==='wbdr')continue;
+            const values=node.width>1?morphSplit(a.val).flat():[a.val];
+            if(a.val&&values.length!==node.width){
+              const raw=key+' (EAF line)';segLayers.add(raw);r.tv[raw]=[r.tv[raw],a.val].filter(Boolean).join(' ');
+            }else{
+              morphLayers.add(key);r.tv[key]??=[];
+              values.forEach((v,i)=>{const at=node.mi+i;r.tv[key][at]=[r.tv[key][at],v].filter(Boolean).join(' ');});
+            }
+          }else if(nm===name)r.text=[r.text,a.val].filter(Boolean).join(' ');
+          else if(/^(translation|trans|free|訳)$/i.test(nm))r.note=[r.note,a.val].filter(Boolean).join(' ');
+          else if(nm==='spk'){if(a.val)r.spk=a.val;}
+          else if(/^id$/i.test(nm)){if(a.val)r.idEaf=a.val;}
+          else if(nm!=='bdr'&&nm!=='wbdr'){
+            segLayers.add(key);r.tv[key]=[r.tv[key],a.val].filter(Boolean).join(' ');
+          }
+        }
+        visit(tier,nodes);
+      }
+    }
+    visit(root,rootNodes.map(n=>({...n,begin:n.a.t0,end:n.a.t1})));
+  }
+  // 並列の発話単位グロス行は形態素数が一致する場合だけ各セルに対応させる。
+  for(const key of [...segLayers].filter(k=>/^(gloss|pos)$/i.test(k))){
+    if(!recs.some(r=>r.morphs?.length))continue;
+    segLayers.delete(key);morphLayers.add(key);
+    for(const r of recs){
+      const line=r.tv[key];if(typeof line!=='string')continue;
+      const cells=r.morphs?.length===1?[line]:morphSplit(line).flat();
+      delete r.tv[key];
+      if(cells.length===r.morphs?.length)r.tv[key]=cells;
+      else if(line){const raw=key+' (EAF line)';segLayers.add(raw);r.tv[raw]=line;}
+    }
+  }
+  if(recs.some(r=>r.morphs?.length)&&!morphLayers.size)morphLayers.add('gloss');
   // 独立した時間整列層（topic等）→ 区間系層に重なりで割り当て
   indepTiers.forEach(it=>{
     const nm=lname(it.id), tos=it.anns.filter(a=>a.kind==='al'&&a.t0!=null);
@@ -1376,7 +1434,9 @@ function importEaf(xmlText){
   if(!recs.length)throw new Error('注釈区間が見つかりません');
   const spkSet=[]; recs.forEach(r=>{if(r.spk&&!spkSet.includes(r.spk))spkSet.push(r.spk)});  // spk層/＠話者から実話者を再構築
   speakers=spkSet.length?spkSet:['A']; activeSpk=speakers[0];
-  morphSrc='text';   // glossOn は morph親の層（下のtiersDef）から refreshTierUI で導出
+  mainTextName=mainName; customPreset=null;
+  const [src]=sourceParents;
+  morphSrc=sourceParents.size===1&&segLayers.has(src)?src:'text';
   tiersDef=[...morphLayers].map(n=>({name:n,parent:'morph'}))
     .concat([...segLayers].map(n=>({name:n,parent:'seg'})));
   const keepTv=new Set(tiersDef.map(t=>t.name));   // 層化されなかった空エントリ（kana/gloss/pos等）を掃除
@@ -1877,7 +1937,7 @@ function updateInfo(){
 // 現在の状態が基準と違えば「未保存」とみなす（個々の編集箇所をフックせずに済む堅牢な方式）
 let savedSnap='';
 function workSnapshot(){
-  try{return JSON.stringify({glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon});}catch(e){return '';}
+  try{return JSON.stringify({mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon});}catch(e){return '';}
 }
 function markSaved(){savedSnap=workSnapshot();if(typeof wsRenderTabs==='function')try{wsRenderTabs()}catch(e){}}   // 保存／読み込みの直後に呼ぶ＝この状態を「保存済み」基準にする
 function isDirty(){
@@ -1905,7 +1965,7 @@ function wsBlank(){
   return {n:++wsSeq, customName:'',
     wavFile:null,wavInfo:null,env:null,multiCh:false,tracks:[],speakers:['A'],activeSpk:'A',
     segs:[],sel:-1,view:{t0:0,t1:1},missed:[],ignoredMiss:[],cursorT:null,
-    glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
+    mainTextName:'text',customPreset:null,glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
     page:0,viewLayer:'all',ctxLayer:'text',lexicon:{},sessionId:'',savedSnap:'',startMode:null,
     playerSrc:'',
     ui:{cardFile:false,cardSeg:true,cardBrand:false,startChooser:false,startFlow:true,resumeStep2:true,
@@ -1921,7 +1981,7 @@ function wsCapture(){
   const w=wsList[wsCur]; if(!w)return;
   Object.assign(w,{wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
     segs,sel,view,missed,ignoredMiss,cursorT,
-    glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
+    mainTextName,customPreset,glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
     page,viewLayer,ctxLayer,lexicon,sessionId,savedSnap,startMode,
     playerSrc:($('player')?$('player').src:'')});
   w.ui={cardFile:$('cardFile').classList.contains('hidden'),
@@ -1935,7 +1995,7 @@ function wsCapture(){
     waveMin:$('waveCol').classList.contains('min')};
 }
 function wsSnapshotOf(w){
-  try{return JSON.stringify({glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
+  try{return JSON.stringify({mainTextName:w.mainTextName,customPreset:w.customPreset,glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
     tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon});}catch(e){return '';}
 }
 function wsIsDirty(w,i){
@@ -1954,6 +2014,7 @@ function wsActivate(i,skipCapture){
   speakers=w.speakers; activeSpk=w.activeSpk; segs=w.segs; sel=w.sel;
   view=w.view&&w.view.t1>w.view.t0?w.view:{t0:0,t1:env?Math.min(15,env.dur):1};
   missed=w.missed||[]; ignoredMiss=w.ignoredMiss||[]; cursorT=(w.cursorT!=null)?w.cursorT:null;
+  mainTextName=w.mainTextName; customPreset=w.customPreset;
   glossOn=w.glossOn; tiersDef=w.tiersDef; morphSrc=w.morphSrc;
   applyMorphSeps(w.mseps); if(typeof syncMorphSepInput==='function')try{syncMorphSepInput()}catch(e){}
   applyBdrSeps(w.bseps); if(typeof syncBdrSepInput==='function')try{syncBdrSepInput()}catch(e){}
@@ -2773,13 +2834,14 @@ window.addEventListener('keydown',e=>{
 });
 
 /* ---------- 注釈テーブル ---------- */
-function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 
 /* ---------- カスタム層・インターリニアグロス ---------- */
 let glossOn=false;
 let tiersDef=[];   // {name, parent}  parent: 'seg'|'morph'|他の層名
 let page=0, viewLayer='all', ctxLayer='text';   // 注釈表のページ・表示レイヤー抽出・文脈ウィンドウのレイヤー
 const PAGE=5;
+let mainTextName='text', customPreset=null;
 let morphSrc='text';   // morph層の親＝形態素分割のもとになる層（'text'＝テクスト、または区間系カスタム層名）
 function morphSrcText(s){return morphSrc==='text'?s.text:String((s.tv||{})[morphSrc]||'')}
 // 形態素の分割記号（ユーザー設定可。既定は - = +）。各関数はここから作る正規表現を使う
@@ -2835,7 +2897,7 @@ function detectPreset(){
   return 'custom';
 }
 $('tierPreset').addEventListener('change',()=>{
-  const p=PRESETS[$('tierPreset').value];
+  const p=$('tierPreset').value==='custom'?customPreset:PRESETS[$('tierPreset').value];
   if(!p){$('tierPreset').value=detectPreset();return}
   const keepB=tiersDef.filter(t=>t.name==='bdr'||t.name==='wbdr');   // 境界層はチェックボックス管理なので維持
   // 新構成に含まれない層に入力済みデータがあれば確認（自動生成の境界層は対象外）
@@ -2844,7 +2906,7 @@ $('tierPreset').addEventListener('change',()=>{
     const v=(s.tv||{})[t.name];
     return Array.isArray(v)?v.some(x=>x):!!v;
   }));
-  if(losing.length&&!confirm('層「'+losing.map(t=>t.name).join('・')+'」の入力内容は表に表示されなくなります（プロジェクト保存のデータには残ります）。層構成を変更しますか？')){
+  if(losing.length&&!confirm('層「'+losing.map(t=>t.name).join('・')+'」の入力内容は表に表示されなくなります（プロジェクト保存のデータには残ります）。'+(detectPreset()==='custom'?'「カスタム」を選ぶと元の表示に戻せます。':'')+'層構成を変更しますか？')){
     $('tierPreset').value=detectPreset();return;
   }
   morphSrc=p.morphSrc;
@@ -2887,7 +2949,7 @@ function refreshTierUI(){
     +tiersDef.map(t=>'<option value="'+escHtml(t.name)+'">親：'+escHtml(t.name)+'</option>').join('');
   // morph層の親（分割元）の選択肢＝text＋区間系カスタム層
   const ms=$('morphSrc');
-  ms.innerHTML='<option value="text">text（表層形）</option>'
+  ms.innerHTML='<option value="text">'+mainTextName+'（表層形）</option>'
     +segTiers().map(t=>'<option value="'+escHtml(t.name)+'">'+escHtml(t.name)+'</option>').join('');
   ms.value=(morphSrc!=='text'&&segTiers().some(t=>t.name===morphSrc))?morphSrc:'text';
   morphSrc=ms.value;
@@ -2897,7 +2959,7 @@ function refreshTierUI(){
   const vl=$('viewLayer');
   vl.innerHTML='<option value="all">すべてのレイヤー</option>'
     +'<option value="spk">spk（話者）のみ</option>'
-    +'<option value="text">text のみ</option>'
+    +'<option value="text">'+mainTextName+' のみ</option>'
     +'<option value="trans">trans のみ</option>'
     +(glossOn?'<option value="morph">morph のみ</option>':'')
     +tiersDef.map(t=>'<option value="'+escHtml(t.name)+'">'+escHtml(t.name)+' のみ</option>').join('');
@@ -2905,7 +2967,7 @@ function refreshTierUI(){
   viewLayer=vl.value;
   // 文脈ウィンドウのレイヤー選択肢（text・trans・spk・morph＋カスタム層。1レイヤー指定のみ）
   const cl=$('ctxLayer');
-  cl.innerHTML='<option value="text">text</option>'
+  cl.innerHTML='<option value="text">'+mainTextName+'</option>'
     +'<option value="trans">trans</option>'
     +(speakers.length>1?'<option value="spk">spk（話者）</option>':'')
     +(glossOn?'<option value="morph">morph</option>':'')
@@ -2913,7 +2975,10 @@ function refreshTierUI(){
   cl.value=[...cl.options].some(o=>o.value===ctxLayer)?ctxLayer:'text';
   ctxLayer=cl.value;
   // プリセット表示を現在の構成に同期
-  $('tierPreset').value=detectPreset();
+  const preset=detectPreset();
+  if(preset==='custom')customPreset={morphSrc,tiers:tiersDef.filter(t=>!['bdr','wbdr'].includes(t.name)).map(t=>({...t}))};
+  $('tierPreset').querySelector('[value="custom"]').disabled=!customPreset;
+  $('tierPreset').value=preset;
   // チップ
   $('tierChips').innerHTML=tiersDef.map((t,k)=>'<span class="tierchip" draggable="true" data-i="'+k+'" data-name="'+escHtml(t.name)+'" title="ドラッグで並び替え">'
     +'<span class="grip" title="ドラッグで並び替え">⠿</span>'+escHtml(t.name)
@@ -2986,7 +3051,7 @@ $('tierChips').addEventListener('click',e=>{
 $('btnAddTier').addEventListener('click',()=>{
   const name=$('newTierName').value.trim();
   if(!name){alert('層の名前を入力してください');return}
-  if(RESERVED.includes(name)){alert('「'+name+'」は予約された名前（ID・text・trans・morph）のため層名に使えません');return}
+  if(RESERVED.includes(name)||name===mainTextName){alert('「'+name+'」は予約された名前（ID・text・trans・morph）のため層名に使えません');return}
   if(tiersDef.some(t=>t.name===name)){alert('「'+name+'」という層は既にあります');return}
   const parent=$('newTierParent').value;
   tiersDef.push({name,parent});   // morph親の層を足せば refreshTierUI で glossOn が立つ
@@ -3247,7 +3312,7 @@ function renderTable(){
   const v=visCols(), start=page*PAGE, end=Math.min(segs.length,start+PAGE);
   $('tbHead').innerHTML='<tr><th>#</th><th></th><th>ID</th>'
     +(v.spk?'<th>spk</th>':'')
-    +((v.text||v.trans)?'<th>text / trans</th>':'')
+    +((v.text||v.trans)?'<th>'+mainTextName+' / trans</th>':'')
     +'</tr>';
   tb.innerHTML=segs.slice(start,end).map((s,k)=>{
     const i=start+k;
@@ -3262,7 +3327,7 @@ function renderTable(){
       +'<td contenteditable="true" data-k="id">'+escHtml(s.id)+'</td>'
       +(v.spk?'<td contenteditable="true" data-k="spk" title="話者ID">'+escHtml(s.spk||'')+'</td>':'')
       +((v.text||v.trans)?'<td class="ttcell">'
-        +(v.text?'<div class="ttline" contenteditable="true" data-k="text" title="text">'+escHtml(s.text)+'</div>':'')
+        +(v.text?'<div class="ttline" contenteditable="true" data-k="text" title="' +mainTextName+ '">'+escHtml(s.text)+'</div>':'')
         +(v.trans?'<div class="ttline ttrans" contenteditable="true" data-k="note" title="trans（訳）">'+escHtml(s.note)+'</div>':'')
        +'</td>':'')
       +'</tr>';
@@ -4320,7 +4385,7 @@ $('dlEaf').addEventListener('click',()=>{
   // 1つの話者（=レコード部分集合）に対する tier 群を組み立てる
   function buildGroup(recs, suffix, participant){
     const P=participant?(' PARTICIPANT="'+escXml(participant)+'"'):'';
-    const tn=base=>escXml(base+suffix);
+    const tn=base=>escXml((base==='text'?mainTextName:mainTextName==='text0'&&base==='text (EAF)'?'text':base)+suffix);
     let out='';
     // 時間整列 tier（ID・text）
     const aligned=(tierId,getVal)=>{
@@ -4448,7 +4513,7 @@ $('dlProj').addEventListener('click',()=>{
   const palette={keep:[...palKeep],made:palMade.slice(),freq:palFreq,keys:palKeysMap};   // パレット構成も一緒に保存（再開時に復元）
   if(!sessionId)sessionId=newSessionId();
   const audio=env?{name:(wavFile?wavFile.name:''),dur:+env.dur.toFixed(3),rate:(wavInfo?wavInfo.rate:0),bytes:(wavFile?wavFile.size:0)}:null;
-  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,wavName:wavFile?wavFile.name:'',glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,palette},multi),null,1),'application/json');
+  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,palette},multi),null,1),'application/json');
   markSaved();   // プロジェクト保存＝この状態を「保存済み」基準に
 });
 // ヘッダーの保存バー（隠した書き出しカードと同じ処理を呼ぶ）

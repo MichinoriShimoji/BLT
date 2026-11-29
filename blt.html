@@ -594,6 +594,15 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
   .eaf-mapping td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .eaf-mapping select{max-width:100%;width:100%}
   .eaf-mapping footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:.6rem;background:var(--surface,Canvas);padding:.65rem 0}
+#idForm{display:grid;gap:7px;padding:8px 0;max-width:24em}
+#idForm input[type=number]{width:7em}
+#annoCtlLeft .optrow{min-width:0}
+#annoCtlLeft #tierPreset{max-width:100%}
+#addTierGroup{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+#addTierGroup #newTierName{width:100%!important;min-width:0;box-sizing:border-box;grid-column:1/-1}
+#addTierGroup #newTierParent{width:100%;min-width:0}
+#annoSide #cardAnnoCtl{overflow:auto}
+#annoSide #cardAnnoCtl h2{flex-wrap:wrap;gap:5px}
 </style>
 </head>
 <body>
@@ -635,7 +644,7 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
     <button type="button" id="hdrGb4e" disabled title="LaTeX gb4e 形式のインターリニアグロス（\usepackage{gb4e} が必要）">LaTeX</button>
     <button type="button" id="hdrWord" disabled title="MS Word（.docx）。タブ整列のインターリニアグロス＋略語リスト">Word</button>
     <label class="lbl" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer" title="gloss の大文字略語を小型大文字にします（Word・gb4e）"><input type="checkbox" id="hdrSmallCaps" checked> 小型大文字</label>
-    <button type="button" id="hdrProj" class="primary" disabled>プロジェクト途中保存</button>
+    <button type="button" id="hdrProj" title="Ctrl+S / ⌘S" aria-keyshortcuts="Control+S Meta+S" class="primary" disabled>プロジェクト途中保存</button>
   </div>
   <div id="tabbar">
     <button type="button" class="tab cur" data-tab="anno">注釈</button>
@@ -731,7 +740,8 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
     </div>
     <div class="opt"><label>最小無音長（ms）</label><input type="number" id="minSil" value="250" min="30" step="10" style="width:80px"></div>
     <div class="opt"><label>最小区間長（ms）</label><input type="number" id="minSeg" value="500" min="20" step="50" style="width:80px"></div>
-    <div class="opt"><label>前後余白（ms）</label><input type="number" id="padMs" value="60" min="0" step="10" style="width:80px"></div>
+    <div class="opt"><label for="leadMs">開始前の余白（ms）</label><input type="number" id="leadMs" value="150" min="0" step="10" style="width:80px"></div>
+    <div class="opt"><label for="padMs">終了後の余白（ms）</label><input type="number" id="padMs" value="60" min="0" step="10" style="width:80px"></div>
     <button id="btnClear">全区間をクリア</button>
   </div>
 </div>
@@ -742,10 +752,11 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
 <div class="card hidden" id="cardWave">
   <h2><span class="steplabel">3</span>波形（区切りの確認・修正）<button type="button" class="helpbtn" data-help="helpWave" data-title="波形の操作方法">?</button><span class="waveminhint">▶ クリックで波形をひらく</span><span class="pipbtns"><button type="button" id="btnWaveSize" title="波形を折りたたむ（見出しだけ残す）">－ 折りたたむ</button></span></h2>
   <div class="helpsrc" id="helpWave">
-    <div class="note"><b>話者（オーバーラップ対応）：</b>「＋話者」で話者を追加し、チップで選んだ話者が「アクティブ話者」になります。新しく作る区間はアクティブ話者のものになり、<b>別話者どうしの区間は時刻が重なってもOK</b>です（同じ話者内の重なりは不可）。波形下部に話者ごとのレーンが並び、各レコードは自分の話者のレーンに表示されます。レーンのブロックをクリックするとその話者・レコードが選べます。spk列でも話者を変更できます。<br><br><b>複数チャンネル（マイク別録音）：</b>パネル1の「🎙 複数チャンネル」から話者ごとのWAVを読み込むと、話者ごとに専用の波形が縦に並びます（すべて同時スタートの前提）。各波形バンド内をドラッグして区間を作る・端を動かすと、その話者の区間になります。「自動検出を実行」は各話者を自分のチャンネルで検出するため、他の話者の声（クロストーク）が混ざりません。再生・切り出しもその話者のチャンネルから行います。EAFは話者ごとに <code>text@話者</code> などのレイヤー（PARTICIPANT付き）に分けて書き出すので、ELANで重複発話が正しく開けます。<br><br><b>赤い帯</b>＝どの区間にも入っていない有音（取りこぼし候補）。◀ ▶で候補へジャンプすると仮選択になるので、「確認再生」で聞いて<b>「✓ 区間に追加」でレコード化</b>（Enterでも可）、対象外なら<b>「無視」で件数から除外</b>できます（無視はプロジェクト保存に記録されます）。<br><br><b>区間をクリック＝その区間を再生</b>。<b>区間をダブルクリック＝編集</b>（その行の text 欄にカーソルが入ります）。<br>何もない所をクリック＝再生カーソルを置く（<b>Space＝カーソルから再生／一時停止</b>）<br>何もない所をドラッグ＝範囲を選択 → <b>Enterで区間として確定</b>（Escで取消。確定前も端の調整や▶試聴ができます）<br>区間の端をドラッグ＝境界の移動（選択中はオレンジのつまみ）<br><b>Alt＋ダブルクリック＝区間を分割</b><br>ホイール／2本指スワイプ＝横移動、ズームは＋/−ボタンかピンチ（Ctrl＋ホイール）<br><br>下のボタン：<b>◀ 前の区間／次の区間 ▶</b>で区間を順に再生、<b>選択を再生／カーソルから／停止</b>で再生操作、<b>🗑 選択を削除</b>は区間の指定と注釈を削除するだけで音声データは変更されません。</div>
+    <div class="note"><b>話者（オーバーラップ対応）：</b>「＋話者」で話者を追加し、チップで選んだ話者が「アクティブ話者」になります。新しく作る区間はアクティブ話者のものになり、<b>別話者どうしの区間は時刻が重なってもOK</b>です（同じ話者内の重なりは不可）。波形下部に話者ごとのレーンが並び、各レコードは自分の話者のレーンに表示されます。レーンのブロックをクリックするとその話者・レコードが選べます。spk列でも話者を変更できます。<br><br><b>1本のWAVに複数マイクを収録した場合：</b>波形の上の「波形表示」で全チャンネルを縦に並べるか、確認したいチャンネルだけを拡大表示できます。区間境界は元の録音と同じ時間軸で編集できます。<br><br><b>話者ごとに別々のWAVを使う場合：</b>パネル1の「🎙 複数チャンネル」から話者ごとのWAVを読み込むと、話者ごとに専用の波形が縦に並びます（すべて同時スタートの前提）。各波形バンド内をドラッグして区間を作る・端を動かすと、その話者の区間になります。「自動検出を実行」は各話者を自分のチャンネルで検出するため、他の話者の声（クロストーク）が混ざりません。再生・切り出しもその話者のチャンネルから行います。EAFは話者ごとに <code>text@話者</code> などのレイヤー（PARTICIPANT付き）に分けて書き出すので、ELANで重複発話が正しく開けます。<br><br><b>赤い帯</b>＝どの区間にも入っていない有音（取りこぼし候補）。◀ ▶で候補へジャンプすると仮選択になるので、「確認再生」で聞いて<b>「✓ 区間に追加」でレコード化</b>（Enterでも可）、対象外なら<b>「無視」で件数から除外</b>できます（無視はプロジェクト保存に記録されます）。<br><br><b>区間をクリック＝その区間を再生</b>。<b>区間をダブルクリック＝編集</b>（その行の text 欄にカーソルが入ります）。<br>何もない所をクリック＝再生カーソルを置く（<b>Space＝カーソルから再生／一時停止</b>）<br>何もない所をドラッグ＝範囲を選択 → <b>Enterで区間として確定</b>（Escで取消。確定前も端の調整や▶試聴ができます）<br>区間の端をドラッグ＝境界の移動（選択中はオレンジのつまみ）<br><b>Alt＋ダブルクリック＝区間を分割</b><br>ホイール／2本指スワイプ＝横移動、ズームは＋/−ボタンかピンチ（Ctrl＋ホイール）<br><br>下のボタン：<b>◀ 前の区間／次の区間 ▶</b>で区間を順に再生、<b>選択を再生／カーソルから／停止</b>で再生操作、<b>🗑 選択を削除</b>は区間の指定と注釈を削除するだけで音声データは変更されません。</div>
   </div>
   <div id="missNote" class="hidden"><span id="missNoteText"></span><button type="button" id="missNoteClose" title="閉じる">✕</button></div>
   <canvas id="ovw"></canvas>
+  <label id="channelRow" class="note hidden">波形表示 <select id="channelView"></select></label>
   <canvas id="wave"></canvas>
   <div class="wavebar" id="spkBar" style="margin-top:6px;align-items:center">
     <span class="note">話者：</span>
@@ -812,7 +823,7 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
         <option value="custom" disabled>カスタム（独自の構成）</option>
       </select>
       <span class="sep" style="width:1px;height:20px;background:var(--line)"></span>
-      <span id="addTierGroup" style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <span id="addTierGroup">
       <input type="text" id="newTierName" placeholder="さらに層を追加（名前）" style="width:130px;flex:0 0 auto;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px">
       <select id="newTierParent" style="flex:0 1 auto;max-width:100%"></select>
       <button id="btnAddTier" style="white-space:nowrap;flex:0 0 auto">＋ 追加</button>
@@ -902,6 +913,15 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
     <tbody id="tb"></tbody>
   </table>
   <div class="btns" style="margin-top:8px">
+    <details id="idSettings"><summary class="detbtn">IDの採番規則</summary>
+      <form id="idForm">
+        <label>書式 <input id="idPattern" type="text" placeholder="{file}_{n}" maxlength="160"></label>
+        <div class="note">{n} は連番、{file} は録音名、{spk} は話者。空欄で既定の採番に戻ります。</div>
+        <label>開始番号 <input id="idStart" type="number" min="0" max="999999999" value="1" required></label>
+        <label>桁数 <input id="idDigits" type="number" min="1" max="12" value="3" required></label>
+        <div><span>先頭のID例</span> <output id="idPreview"></output></div>
+        <button type="submit">新しい区間に適用</button>
+      </form></details>
     <button id="btnRenumber">IDを連番で振り直す</button>
     <span class="sep" style="width:1px;height:20px;background:var(--line)"></span>
     <button id="btnPgPrev2" disabled>◀ 前の5件</button>
@@ -1211,6 +1231,7 @@ $('projInput').addEventListener('change',async ev=>{
     // 旧形式: glossOn=true なのに morph親の層定義がなければ gloss・pos を補う
     if(p.glossOn&&!tiersDef.some(t=>t.parent==='morph'))tiersDef.push({name:'gloss',parent:'morph'},{name:'pos',parent:'morph'});
     refreshTierUI();
+    idRule=validIdRule(p.idRule)?p.idRule:null;syncIdRule();
     ignoredMiss=(p.ignoredMiss||[]).map(g=>({t0:+g.t0,t1:+g.t1}));
     lexicon=(p.lexicon&&typeof p.lexicon==='object')?p.lexicon:{};
     sessionId=(typeof p.sessionId==='string'&&p.sessionId)?p.sessionId:newSessionId();
@@ -1550,16 +1571,6 @@ function showLoad(text,pct,indet){
   $('loadProgText').textContent=text;
 }
 function hideLoad(){$('loadProg').classList.add('hidden')}
-// FileReaderで読み込み（進捗付き）
-function readArrayBuffer(file,onProg){
-  return new Promise((res,rej)=>{
-    const fr=new FileReader();
-    fr.onprogress=e=>{if(e.lengthComputable&&onProg)onProg(e.loaded/e.total)};
-    fr.onload=()=>res(fr.result);
-    fr.onerror=()=>rej(fr.error||new Error('ファイルを読み込めませんでした'));
-    fr.readAsArrayBuffer(file);
-  });
-}
 const nextFrame=()=>new Promise(r=>setTimeout(r,0));
 
 // 以前のマルチチャンネル用 audio 要素を解放（共有の player は除く）
@@ -1574,16 +1585,7 @@ async function loadFile(f){
   showLoad('読み込み中… 0%',0,false);
   try{
     wavInfo=await parseWav(f);
-    // ① ファイル読み込み（進捗を 0〜70% に割り当て）
-    const ab=await readArrayBuffer(f,p=>showLoad('読み込み中… '+Math.round(p*100)+'%　('+(f.size/1048576).toFixed(0)+' MB)',p*70,false));
-    // ② デコード（進捗不明なのでアニメーション表示）
-    showLoad('音声をデコード中…',70,true);await nextFrame();
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();
-    const buf=await ctx.decodeAudioData(ab);
-    ctx.close&&ctx.close();
-    // ③ 波形を解析（同期処理なので、ラベルを描画してから実行）
-    showLoad('波形を解析中…',90,true);await nextFrame();
-    env=buildEnvelope(buf);
+    env=await readEnvelope(wavInfo,true,p=>showLoad('波形を解析中…',p*100,false));
     multiCh=false;
     tracks=[{spk:null,file:f,wavInfo,env,audio:player}];
     applyWaveHeight();
@@ -1596,6 +1598,7 @@ async function loadFile(f){
     document.querySelectorAll('#saveBar button').forEach(b=>b.disabled=false);
     view={t0:0,t1:Math.min(15,env.dur)};
     speakers=['A'];activeSpk='A';renderSpkBar();
+    idRule=null;syncIdRule();
     segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();   // ガイドフロー：新規→自動区切りへ／既存再開→.json・.eaf 読み込みへ誘導
@@ -1619,11 +1622,7 @@ async function loadFiles(fileList){
       const f=files[i];
       showLoad('読み込み中… '+f.name+'（'+(i+1)+'/'+files.length+'）',(i*100)/files.length,true);await nextFrame();
       const wi=await parseWav(f);
-      const ab=await f.arrayBuffer();
-      const ctx=new (window.AudioContext||window.webkitAudioContext)();
-      const buf=await ctx.decodeAudioData(ab);
-      ctx.close&&ctx.close();
-      const e=buildEnvelope(buf);
+      const e=await readEnvelope(wi,false,p=>showLoad('波形を解析中…',(i+p)*100/files.length,false));
       const audio=new Audio();audio.src=URL.createObjectURL(f);audio.preload='auto';
       bindAudio(audio);
       newTracks.push({spk:String.fromCharCode(65+i),file:f,wavInfo:wi,env:e,audio,name:f.name});
@@ -1640,6 +1639,7 @@ async function loadFiles(fileList){
     document.querySelectorAll('#saveBar button').forEach(b=>b.disabled=false);
     view={t0:0,t1:Math.min(15,env.dur)};
     renderSpkBar();
+    idRule=null;syncIdRule();
     segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();
@@ -1651,27 +1651,67 @@ async function loadFiles(fileList){
     alert('音声ファイルを読み込めませんでした：'+e.message);
   }
 }
-function buildEnvelope(buf){
-  const n=buf.length, ch=buf.numberOfChannels;
-  const mono=new Float32Array(n);
-  for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/ch}
-  const fl=Math.max(1,Math.round(buf.sampleRate/FR));
-  const m=Math.ceil(n/fl);
-  const rms=new Float32Array(m), mn=new Float32Array(m), mx=new Float32Array(m);
-  for(let k=0;k<m;k++){
-    let s=0,lo=1,hi=-1;
-    const a=k*fl, b=Math.min(n,a+fl);
-    for(let i=a;i<b;i++){const v=mono[i];s+=v*v;if(v<lo)lo=v;if(v>hi)hi=v}
-    rms[k]=Math.sqrt(s/(b-a));mn[k]=lo;mx[k]=hi;
+// Build the editing envelopes at the recording's native rate, in bounded chunks.
+async function readEnvelope(w, splitChannels, progress){
+  const format=w.format===0xfffe && w.fmtBytes.length>=40
+    ? new DataView(w.fmtBytes.buffer).getUint16(24,true) : w.format;
+  const bytes=w.bits/8;
+  const pcm={
+    8:(v,i)=>(v.getUint8(i)-128)/128,
+    16:(v,i)=>v.getInt16(i,true)/32768,
+    24:(v,i)=>(v.getInt16(i+1,true)*256+v.getUint8(i))/8388608,
+    32:(v,i)=>v.getInt32(i,true)/2147483648
+  };
+  const floats={32:(v,i)=>v.getFloat32(i,true),64:(v,i)=>v.getFloat64(i,true)};
+  const sample=(format===1?pcm:format===3?floats:{})[w.bits];
+  if(!w.block||!w.rate||!w.ch)throw new Error('Invalid WAV header');
+  let decoded=null;
+  if(!sample||w.ch*bytes!==w.block){
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    try{decoded=await ctx.decodeAudioData(await w.file.arrayBuffer());}
+    finally{await ctx.close();}
   }
-  // 平滑化エンベロープ（±2フレーム＝25msの移動平均）。検出のチャタつきを抑える
-  const srms=new Float32Array(m), W=2;
-  for(let k=0;k<m;k++){
-    let s=0,c=0;
-    for(let j=Math.max(0,k-W);j<=Math.min(m-1,k+W);j++){s+=rms[j];c++}
-    srms[k]=s/c;
+  const rate=decoded?decoded.sampleRate:w.rate;
+  const frames=decoded?decoded.length:Math.floor(w.dataSize/w.block);
+  const ch=decoded?decoded.numberOfChannels:w.ch;
+  const data=decoded?Array.from({length:ch},(_,i)=>decoded.getChannelData(i)):null;
+  const size=Math.ceil(frames*FR/rate);
+  const peaks=()=>({mn:new Float32Array(size),mx:new Float32Array(size)});
+  const mix=peaks(), rms=new Float32Array(size), srms=new Float32Array(size);
+  const lanes=splitChannels&&ch>1?Array.from({length:ch},peaks):[];
+  const chunkBins=Math.max(1,Math.floor(512*1024*FR/(rate*w.block)));
+  let lastYield=performance.now();
+  for(let start=0;start<size;start+=chunkBins){
+    const stop=Math.min(size,start+chunkBins);
+    const first=Math.floor(start*rate/FR),last=Math.min(frames,Math.floor(stop*rate/FR));
+    const v=decoded?null:new DataView(await w.file.slice(w.dataOff+first*w.block,w.dataOff+last*w.block).arrayBuffer());
+    for(let k=start;k<stop;k++){
+      const a=Math.floor(k*rate/FR),b=Math.min(frames,Math.floor((k+1)*rate/FR));
+      let sumSq=0,lo=Infinity,hi=-Infinity;
+      for(let i=a;i<b;i++){
+        let sum=0;
+        for(let c=0;c<ch;c++){
+          const value=decoded?data[c][i]:sample(v,(i-first)*w.block+c*bytes);
+          sum+=value;
+          if(lanes.length){
+            const lane=lanes[c];
+            if(i===a||value<lane.mn[k])lane.mn[k]=value;
+            if(i===a||value>lane.mx[k])lane.mx[k]=value;
+          }
+        }
+        const mean=sum/ch;
+        sumSq+=mean*mean;lo=Math.min(lo,mean);hi=Math.max(hi,mean);
+      }
+      if(b>a){mix.mn[k]=lo;mix.mx[k]=hi;rms[k]=Math.sqrt(sumSq/(b-a));}
+    }
+    if(performance.now()-lastYield>40){progress(stop/size);await nextFrame();lastYield=performance.now();}
   }
-  return {rate:FR,rms,srms,mn,mx,dur:buf.duration};
+  for(let k=0;k<size;k++){
+    const first=Math.max(0,k-2),last=Math.min(size,k+3);
+    let sum=0;for(let i=first;i<last;i++)sum+=rms[i];
+    srms[k]=sum/(last-first);
+  }
+  return {...mix,rate:FR,rms,srms,dur:frames/rate,channels:lanes};
 }
 // 全トラックを同じ時間軸に重ねた合成エンベロープ（オーバビュー・しきい値線・取りこぼし判定の共通土台）。同時スタート前提なのでオフセットなし
 function combinedEnv(trs){
@@ -1738,7 +1778,8 @@ function runDetect(a,b,e,spk){
   }
   // ヒステリシス：開始は高め（+3dB）、終了は低め（-3dB）
   const hi=Math.pow(10,(thrDb+3)/20), lo=Math.pow(10,(thrDb-3)/20);
-  const minSil=(+$('minSil').value||250)/1000, minSeg=(+$('minSeg').value||500)/1000, pad=(+$('padMs').value||0)/1000;
+  const minSil=(+$('minSil').value||250)/1000, minSeg=(+$('minSeg').value||500)/1000, pad=Math.max(0,+$('padMs').value)/1000;
+  const lead=Math.max(0,+$('leadMs').value)/1000;
   // 有声区間の抽出（hiで立ち上がり、loを下回るまで継続）
   let runs=[],s=-1;
   for(let i=i0;i<=i1;i++){
@@ -1755,12 +1796,13 @@ function runDetect(a,b,e,spk){
     else merged.push(x.slice());
   });
   // 短すぎる塊を除外 → 秒に変換して余白
-  const out=merged.filter(x=>(x[1]-x[0])/FR>=minSeg).map(x=>({
-    t0:Math.max(a,x[0]/FR-pad), t1:Math.min(b,x[1]/FR+pad), id:'',spk:spk,text:'',note:'',tv:{}
+  const kept=merged.filter(x=>(x[1]-x[0])/FR>=minSeg);
+  const out=kept.map(x=>({
+    t0:Math.max(a,x[0]/FR-lead), t1:Math.min(b,x[1]/FR+pad), id:'',spk:spk,text:'',note:'',tv:{}
   }));
   // 余白で重なったら隣と分け合う
   for(let i=1;i<out.length;i++){
-    if(out[i].t0<out[i-1].t1){const mid=(out[i].t0+out[i-1].t1)/2;out[i-1].t1=mid;out[i].t0=mid}
+    if(out[i].t0<out[i-1].t1){const mid=Math.min(kept[i][0]/FR,Math.max(kept[i-1][1]/FR,(out[i].t0+out[i-1].t1)/2));out[i-1].t1=mid;out[i].t0=mid}
   }
   return out;
 }
@@ -1799,7 +1841,7 @@ function applyDetect(a,b,spk,srcEnv,silent){
   }
   segs=segs.filter(s=>!inRange(s)).concat(fresh);
   if(silent)return fresh;   // 一括検出時は呼び出し側でまとめて後処理
-  if(a<=0&&b>=env.dur-1e-9)renumber(false);
+  if(!idRule&&a<=0&&b>=env.dur-1e-9)renumber(false);
   afterSegChange();
   hideSetup();   // 検出が走ったらセットアップを隠してクリーンに
   sel=fresh.length?segs.indexOf(fresh[0]):(segs.length?Math.min(Math.max(sel,0),segs.length-1):-1);
@@ -1827,7 +1869,7 @@ function detect(){
     if(anyAnno&&!confirm('全話者を、それぞれのチャンネルで自動検出します。入力済みの注釈は、時間が重なる新しい区間に引き継がれます。よろしいですか？'))return;
     let first=null;
     speakers.forEach(s=>{const tr=trackOf(s);if(!tr)return;const f=applyDetect(0,env.dur,s,tr.env,true);if(f&&f.length&&!first)first=f[0]});
-    renumber(false);
+    if(!idRule)renumber(false);
     afterSegChange();
     hideSetup();
     sel=first?segs.indexOf(first):(segs.length?0:-1);
@@ -1881,21 +1923,24 @@ function computeMissed(){
     else merged.push(x.slice());
   });
   // 既存区間と「無視」済み範囲でカバーされている部分を除いた残りが「取りこぼし候補」
-  const blockers=segs.concat(ignoredMiss);
-  merged.forEach(x=>{
-    let parts=[[x[0]/FR,x[1]/FR]];
-    blockers.forEach(sg=>{
-      parts=parts.flatMap(([a,b])=>{
-        if(sg.t1<=a||sg.t0>=b)return [[a,b]];
-        const o=[];
-        if(sg.t0>a)o.push([a,sg.t0]);
-        if(sg.t1<b)o.push([sg.t1,b]);
-        return o;
-      });
-    });
-    parts.forEach(([a,b])=>{if(b-a>=0.15)missed.push({t0:a,t1:b})});
-  });
-  missed.sort((a,b)=>a.t0-b.t0);
+  const blockers=segs.concat(ignoredMiss).sort((a,b)=>a.t0-b.t0);
+  const covered=[];
+  for(const sg of blockers){
+    const last=covered[covered.length-1];
+    if(last&&sg.t0<=last.t1)last.t1=Math.max(last.t1,sg.t1);
+    else covered.push({t0:sg.t0,t1:sg.t1});
+  }
+  let first=0;
+  for(const [start,stop] of merged){
+    let a=start/FR;const b=stop/FR;
+    while(first<covered.length&&covered[first].t1<=a)first++;
+    for(let i=first;i<covered.length&&covered[i].t0<b;i++){
+      const sg=covered[i];
+      if(sg.t0-a>=.15)missed.push({t0:a,t1:sg.t0});
+      a=Math.max(a,sg.t1);
+    }
+    if(b-a>=.15)missed.push({t0:a,t1:b});
+  }
   updateMissUI();
 }
 function updateMissUI(){
@@ -1973,7 +2018,67 @@ function spkBaseName(spk){
   if(multiCh){const t=trackOf(spk);if(t)return sanBase(t.name||(t.file&&t.file.name),'token')}
   return sanBase(wavFile&&wavFile.name,'token');
 }
+let idRule=null;
+function validIdRule(r){
+  return r&&typeof r.pattern==='string'&&r.pattern.split('{n}').length===2
+    &&!/[{}\\/:*?"<>|\x00-\x1f]/.test(r.pattern.replace(/\{(?:file|spk|n)\}/g,''))
+    &&Number.isSafeInteger(r.start)&&r.start>=0&&r.start<=999999999
+    &&Number.isInteger(r.digits)&&r.digits>=1&&r.digits<=12;
+}
+function idParts(pattern,spk){
+  return pattern.split('{n}').map(part=>part.replace(/\{(file|spk)\}/g,
+    (_,key)=>key==='file'?spkBaseName(spk):sanBase(spk,'A')));
+}
+function assignRuleIds(overwrite){
+  let next=idRule.start;
+  const used=new Set(),bySpeaker=new Map();
+  function parts(spk){
+    if(!bySpeaker.has(spk))bySpeaker.set(spk,idParts(idRule.pattern,spk));
+    return bySpeaker.get(spk);
+  }
+  if(!overwrite){
+    for(const s of segs){
+      if(!s.id)continue;
+      const id=String(s.id),[before,after]=parts(s.spk);
+      used.add(id);
+      if(id.startsWith(before)&&id.endsWith(after)){
+        const digits=id.slice(before.length,id.length-after.length);
+        if(/^\d+$/.test(digits)&&Number.isSafeInteger(+digits+segs.length+1))next=Math.max(next,+digits+1);
+      }
+    }
+  }
+  for(const s of segs.slice().sort((a,b)=>a.t0-b.t0)){
+    if(!overwrite&&s.id)continue;
+    const [before,after]=parts(s.spk);
+    do{s.id=before+String(next++).padStart(idRule.digits,'0')+after;}while(used.has(s.id));
+    used.add(s.id);
+  }
+}
+function formIdRule(){
+  return {pattern:$('idPattern').value.trim(),start:$('idStart').valueAsNumber,digits:$('idDigits').valueAsNumber};
+}
+function previewIdRule(){
+  const rule=formIdRule(),spk=activeSpk||'A';
+  const [before,after]=idParts(rule.pattern||'{file}_{n}',spk);
+  $('idPreview').textContent=rule.pattern&&!validIdRule(rule)?'—':before+String(rule.pattern?rule.start:1).padStart(rule.pattern?rule.digits:3,'0')+after;
+}
+function syncIdRule(){
+  $('idPattern').value=idRule?.pattern||'';
+  $('idStart').value=idRule?.start??1;
+  $('idDigits').value=idRule?.digits??3;
+  previewIdRule();
+}
+$('idSettings').addEventListener('toggle',()=>{if($('idSettings').open)syncIdRule();});
+$('idForm').addEventListener('input',previewIdRule);
+$('idForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const rule=formIdRule();
+  if(rule.pattern&&!validIdRule(rule)){alert('書式に {n} を1つ入れてください。ファイル名に使えない記号は使えません。');return;}
+  idRule=rule.pattern?rule:null;
+  syncIdRule();wsRenderTabs();$('idSettings').open=false;
+});
 function renumber(keepCustom){
+  if(idRule){assignRuleIds(!keepCustom);return;}
   if(multiCh){
     // 話者ごとに、時間順で連番（クリップ名が話者ごとに 1 から振られる）
     const totals={};segs.forEach(s=>totals[s.spk]=(totals[s.spk]||0)+1);
@@ -1991,6 +2096,7 @@ function renumber(keepCustom){
 $('btnRenumber').addEventListener('click',()=>{renumber(false);renderTable();});
 
 function fillIds(){
+  if(idRule){if(segs.some(s=>!s.id))assignRuleIds(false);return;}
   // 空のIDに、既存の連番の続きを割り当てる（手動作成・分割で出来た区間用）
   if(multiCh){
     const mx={};
@@ -2021,11 +2127,11 @@ function updateInfo(){
 // 現在の状態が基準と違えば「未保存」とみなす（個々の編集箇所をフックせずに済む堅牢な方式）
 let savedSnap='';
 function workSnapshot(){
-  try{return JSON.stringify({mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon});}catch(e){return '';}
+  try{return JSON.stringify({idRule,mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon});}catch(e){return '';}
 }
 function markSaved(){savedSnap=workSnapshot();if(typeof wsRenderTabs==='function')try{wsRenderTabs()}catch(e){}}   // 保存／読み込みの直後に呼ぶ＝この状態を「保存済み」基準にする
 function isDirty(){
-  if(!segs.length&&(typeof tiersDef==='undefined'||!tiersDef.length))return false;   // 何も作業していなければ警告しない
+  if(!idRule&&!segs.length&&(typeof tiersDef==='undefined'||!tiersDef.length))return false;   // 何も作業していなければ警告しない
   return workSnapshot()!==savedSnap;
 }
 window.addEventListener('beforeunload',e=>{
@@ -2046,7 +2152,7 @@ window.addEventListener('beforeunload',e=>{
    データは決して混ぜない（時刻・ID・話者・分割規則はタブに閉じる）。検索・分析の串刺しはコーパス機構が担う。 */
 let wsList=[], wsCur=0, wsSeq=0;
 function wsBlank(){
-  return {n:++wsSeq, customName:'',
+  return {n:++wsSeq, idRule:null, customName:'',
     wavFile:null,wavInfo:null,env:null,multiCh:false,tracks:[],speakers:['A'],activeSpk:'A',
     segs:[],sel:-1,view:{t0:0,t1:1},missed:[],ignoredMiss:[],cursorT:null,
     mainTextName:'text',customPreset:null,glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
@@ -2063,7 +2169,7 @@ function wsName(w){
 }
 function wsCapture(){
   const w=wsList[wsCur]; if(!w)return;
-  Object.assign(w,{wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
+  Object.assign(w,{idRule,wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
     segs,sel,view,missed,ignoredMiss,cursorT,
     mainTextName,customPreset,glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
     page,viewLayer,ctxLayer,lexicon,sessionId,savedSnap,startMode,
@@ -2079,12 +2185,12 @@ function wsCapture(){
     waveMin:$('waveCol').classList.contains('min')};
 }
 function wsSnapshotOf(w){
-  try{return JSON.stringify({mainTextName:w.mainTextName,customPreset:w.customPreset,glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
+  try{return JSON.stringify({idRule:w.idRule,mainTextName:w.mainTextName,customPreset:w.customPreset,glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
     tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon});}catch(e){return '';}
 }
 function wsIsDirty(w,i){
   if(i===wsCur)return isDirty();
-  if(!w.segs.length&&!w.tiersDef.length)return false;
+  if(!w.idRule&&!w.segs.length&&!w.tiersDef.length)return false;
   return wsSnapshotOf(w)!==w.savedSnap;
 }
 function wsAnyDirty(){return wsList.some((w,i)=>wsIsDirty(w,i));}
@@ -2098,6 +2204,7 @@ function wsActivate(i,skipCapture){
   speakers=w.speakers; activeSpk=w.activeSpk; segs=w.segs; sel=w.sel;
   view=w.view&&w.view.t1>w.view.t0?w.view:{t0:0,t1:env?Math.min(15,env.dur):1};
   missed=w.missed||[]; ignoredMiss=w.ignoredMiss||[]; cursorT=(w.cursorT!=null)?w.cursorT:null;
+  idRule=w.idRule||null;syncIdRule();
   mainTextName=w.mainTextName; customPreset=w.customPreset;
   glossOn=w.glossOn; tiersDef=w.tiersDef; morphSrc=w.morphSrc;
   applyMorphSeps(w.mseps); if(typeof syncMorphSepInput==='function')try{syncMorphSepInput()}catch(e){}
@@ -2199,14 +2306,14 @@ function fmtTick(t,step){
   }
   return t.toFixed(step>=0.1?1:step>=0.01?2:3);
 }
-function drawMiniWave(g,w,h,t0,t1,color){
+function drawMiniWave(g,w,h,t0,t1,color,source=env){
   const cy=h/2, amp=h/2*0.9, span=t1-t0;
   g.fillStyle=color;
   for(let x=0;x<w;x++){
     const f0=Math.floor((t0+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((t0+span*(x+1)/w)*FR));
-    if(f0>=env.mn.length)break;
+    if(f0>=source.mn.length)break;
     let lo=1,hi=-1;
-    for(let f=f0;f<Math.min(f1,env.mn.length);f++){if(env.mn[f]<lo)lo=env.mn[f];if(env.mx[f]>hi)hi=env.mx[f]}
+    for(let f=f0;f<Math.min(f1,source.mn.length);f++){if(source.mn[f]<lo)lo=source.mn[f];if(source.mx[f]>hi)hi=source.mx[f]}
     if(hi<lo)continue;
     g.fillRect(x,cy-hi*amp,1,Math.max(1,(hi-lo)*amp));
   }
@@ -2219,7 +2326,7 @@ function draw(){
   if(!env)return;
   if(multiCh)return drawMulti(g,w,h);
   const LH=laneH(), BH=bandH();
-  const wy0=RULER_H, wy1=h-BH, cy=(wy0+wy1)/2, amp=(wy1-wy0)/2*0.92;
+  const wy0=RULER_H, wy1=h-BH, cy=(wy0+wy1)/2;
   const span=view.t1-view.t0;
   // 背景（目盛り帯・波形・話者レーン）
   g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
@@ -2245,26 +2352,24 @@ function draw(){
     g.strokeStyle='#8da39b';g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
     g.fillStyle='#5e6c67';g.fillText(fmtTick(t,step),x+4,RULER_H-7);
   }
-  // 中心線と波形
-  g.strokeStyle='#dde2ea';g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
-  g.fillStyle='#828891';
-  for(let x=0;x<w;x++){
-    const f0=Math.floor((view.t0+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((view.t0+span*(x+1)/w)*FR));
-    if(f0>=env.mn.length)break;
-    let lo=1,hi=-1;
-    for(let f=f0;f<Math.min(f1,env.mn.length);f++){if(env.mn[f]<lo)lo=env.mn[f];if(env.mx[f]>hi)hi=env.mx[f]}
-    if(hi<lo)continue;
-    g.fillRect(x,cy-hi*amp,1,Math.max(1,(hi-lo)*amp));
-  }
-  // しきい値の目安線（スライダー操作直後のみ表示）
-  if(Date.now()<thrShowUntil){
-    const thr=Math.pow(10,(+$('thrDb').value)/20);
-    g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
-    g.moveTo(0,cy-thr*amp);g.lineTo(w,cy-thr*amp);
-    g.moveTo(0,cy+thr*amp);g.lineTo(w,cy+thr*amp);
-    g.stroke();g.setLineDash([]);
-    g.fillStyle='#b4540f';g.fillText('しきい値 '+$('thrDb').value+' dB',6,Math.max(wy0+12,cy-thr*amp-5));
-  }
+  const stacked=env.channels?.length && env.channelView!=='mix';
+  const lanes=stacked?(env.channelView==null?env.channels:[env.channels[env.channelView]]):[env];
+  const height=(wy1-wy0)/lanes.length;
+  lanes.forEach((lane,index)=>{
+    const y=wy0+index*height;
+    g.save();g.translate(0,y);
+    g.fillStyle='#dde2ea';g.fillRect(0,height/2,w,1);
+    if(index)g.fillRect(0,0,w,1);
+    drawMiniWave(g,w,height,view.t0,view.t1,'#828891',lane);
+    if(stacked){g.fillStyle='#324c47';g.fillText('Ch '+(env.channelView==null?index+1:Number(env.channelView)+1),4,13);}
+    if(Date.now()<thrShowUntil){
+      const dy=Math.pow(10,(+$('thrDb').value)/20)*height*.45;
+      g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
+      for(const offset of [-dy,dy]){g.moveTo(0,height/2+offset);g.lineTo(w,height/2+offset);}
+      g.stroke();
+    }
+    g.restore();
+  });
   // 区間（メイン領域は薄く話者色で塗り、レーンにブロック）
   g.font=MONO;
   segs.forEach((s,i)=>{
@@ -2374,7 +2479,23 @@ function drawOvw(){
 
 /* ---------- マルチチャンネル：話者ごとの波形を縦に積んで描画 ---------- */
 // 波形キャンバスの高さをモードに合わせて設定（mono は CSS にまかせる）
+$('channelView').addEventListener('change',()=>{
+  env.channelView=$('channelView').value==='all'?null:$('channelView').value;
+  applyWaveHeight();draw();
+});
 function applyWaveHeight(){
+  const lanes=!multiCh&&env?.channels;
+  $('channelRow').classList.toggle('hidden',!lanes?.length);
+  if(lanes?.length){
+    const select=$('channelView');
+    if(select.options.length!==lanes.length+2){
+      select.replaceChildren(new Option('全チャンネル','all'),new Option('合成波形','mix'),
+        ...lanes.map((_,i)=>new Option('Ch '+(i+1),String(i))));
+    }
+    select.value=env.channelView??'all';
+    wave.style.height=env.channelView==null?(RULER_H+bandH()+Math.min(8,lanes.length)*65)+'px':'';
+    return;
+  }
   if(multiCh){
     const compact=$('waveCol').classList.contains('compact3');
     const per=compact?54:80;
@@ -4592,12 +4713,19 @@ $('dlJson').addEventListener('click',()=>{
   });
   dl(baseName()+'_tokens.json',JSON.stringify(out,null,2),'application/json');
 });
+window.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.isComposing||e.key.toLowerCase()!=='s'||$('hdrProj').disabled)return;
+  e.preventDefault();
+  if(!e.repeat)$('dlProj').click();
+},true);
 $('dlProj').addEventListener('click',()=>{
+  const active=document.activeElement;
+  if(active?.isContentEditable)active.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));
   const multi=multiCh?{multiCh:true,trackFiles:tracks.map(t=>({spk:t.spk,name:t.name||(t.file&&t.file.name)||''}))}:{};
   const palette={keep:[...palKeep],made:palMade.slice(),freq:palFreq,keys:palKeysMap};   // パレット構成も一緒に保存（再開時に復元）
   if(!sessionId)sessionId=newSessionId();
   const audio=env?{name:(wavFile?wavFile.name:''),dur:+env.dur.toFixed(3),rate:(wavInfo?wavInfo.rate:0),bytes:(wavFile?wavFile.size:0)}:null;
-  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,palette},multi),null,1),'application/json');
+  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,palette},multi),null,1),'application/json');
   markSaved();   // プロジェクト保存＝この状態を「保存済み」基準に
 });
 // ヘッダーの保存バー（隠した書き出しカードと同じ処理を呼ぶ）
@@ -5909,6 +6037,93 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "📚 プロジェクトを追加（.json・複数可）":"📚 Add projects (.json, multiple files)",
+    "いま作業中のプロジェクトだけを集計しています":"Showing results for the current project.",
+
+    "BLTについて（正式名称・引用情報）":"About BLT and how to cite it",
+    "LaTeX gb4e 形式のインターリニアグロス（\\usepackage{gb4e} が必要）":"Export interlinear glosses for LaTeX using the gb4e package",
+    "MS Word（.docx）。タブ整列のインターリニアグロス＋略語リスト":"Export tab-aligned interlinear glosses and an abbreviations list to Word (.docx)",
+    "gloss の大文字略語を小型大文字にします（Word・gb4e）":"Use small caps for uppercase gloss abbreviations in Word and gb4e",
+    "チュートリアル動画（YouTube・新しいタブで開きます）":"Open the tutorial video on YouTube in a new tab",
+    "BLTの使い方を順に案内します":"Take a guided tour of BLT",
+    "見た目を切り替えます（ロック調／テック調）":"Switch between the rock and tech themes",
+    "ライト／ダークの切替":"Switch between light and dark mode",
+    "Switch language / 言語切替":"Switch language",
+    "YouTubeで開きます（新しいタブ）":"Open on YouTube in a new tab",
+    "保存済みの .json を複数選んで、音声なしで横断の集計・検索・辞書を見ます（原本は変更されません）":"Select saved JSON projects for read-only corpus analysis, search and dictionary lookup without audio",
+    "話者ごとに別々のWAV（マイク別録音）を読み込みます":"Load a separate WAV recording for each speaker",
+    "埋め込みのデモ音声を2チャンネル（話者A・B）として読み込み、複数チャンネルの動きを試せます":"Load the built-in two-speaker demo to try separate microphone tracks",
+    "波形を折りたたむ（見出しだけ残す）":"Collapse the waveform to its heading",
+    "閉じる":"Close",
+    "話者を追加":"Add a speaker",
+    "波形全体を表示":"Show the whole recording",
+    "パネル1・2（ファイル選択・自動区切り設定）を再表示して、区切りをやり直します":"Reopen file selection and segmentation settings",
+    "拡大（ズームイン）":"Zoom in",
+    "縮小（ズームアウト）":"Zoom out",
+    "前の区間を選んで再生":"Select and play the previous segment",
+    "選択中の区間を再生":"Play the selected segment",
+    "カーソル位置から再生":"Play from the cursor",
+    "停止":"Stop",
+    "次の区間を選んで再生":"Select and play the next segment",
+    "選択レコード（区間指定と注釈）を削除します。音声データ自体は変更されません":"Delete the segment and its annotations. The original audio is preserved.",
+    "前の区間と結合":"Merge with the previous segment",
+    "次の区間と結合":"Merge with the next segment",
+    "前の候補へ":"Previous candidate",
+    "表示中の候補（仮選択）を再生":"Play the current candidate",
+    "次の候補へ":"Next candidate",
+    "この候補を区間（アノテーション用レコード）として追加する":"Add this candidate as an annotation segment",
+    "この候補を件数から除外する":"Exclude this candidate from the count",
+    "これらの記号の手前で形態素に分割されます":"Split morphemes before these characters",
+    "既定（- = +）に戻す":"Restore default separators (- = +)",
+    "この記号で終わる形態素が文末(EOS)になります":"A morpheme ending in one of these characters marks the end of a sentence (EOS)",
+    "形態素分割のもとになる層":"Layer used to split morphemes",
+    "ドラッグでIPAパネルの幅を調節":"Drag to resize the IPA panel",
+    "よく使う記号（使うほど自動で並びます）。最小化中もここから挿入できます":"Insert frequently used symbols, even when the palette is minimized",
+    "選択をリセットして、すべての記号を表示します":"Reset the selection and show all symbols",
+    "記号にキーボードショートカットを割り当てます（例: z と打ってから ⌃⌥V で ž）":"Assign keyboard shortcuts to symbols (e.g. type z, then press Ctrl+Alt+V for ž)",
+    "使う記号を選べます（選んだものだけ表示。何も選ばなければ全表示）":"Choose which symbols to show. An empty selection shows them all.",
+    "IPAパレットを下に格納":"Minimize the IPA palette",
+    "編集中の区間を再生（Shift+Spaceでも可）":"Play the segment being edited (Shift+Space)",
+    "この区間の波形：クリック＝そこから再生／ドラッグ＝その範囲を再生":"Click the waveform to play from that point, or drag to play a range",
+    "記号にキーを割り当てます（記号をクリック→出てくるポップでキーを押すだけ）":"Click a symbol, then press its shortcut key in the pop-up",
+    "画面下のパレットからクリックで挿入します":"Click a symbol in the bottom palette to insert it",
+    "文末記号（詳細設定で変更可。既定 . 。 ! ? ！ ？）で文を区切り、形態素ごとに BOS/EOS/I を自動コーディング":"Assign BOS/EOS/I from sentence-final punctuation configured in advanced settings",
+    "空白と = を語境界とし、形態素ごとに BOW/EOW/I を自動コーディング":"Assign BOW/EOW/I using spaces and equals signs as word boundaries",
+    "LaTeX gb4e 形式のインターリニアグロス（各区間が \\ex / \\gll に対応。\\usepackage{gb4e} が必要）":"Export gb4e interlinear glosses for LaTeX. Each segment becomes a separate example.",
+    "MS Word（.docx）。タブ整列のインターリニアグロス＋gloss小型大文字＋略語リスト（外部ライブラリ不要・内蔵生成）":"Export interlinear glosses with small caps and an abbreviations list to Word (.docx)",
+    "gloss の大文字略語を小型大文字（小文字+SmallCaps）にします（Word・gb4e）":"Use small caps for uppercase gloss abbreviations in Word and gb4e",
+    "保存した .json を複数選んで、横断で集計・辞書を見ます（原本は変更されません）":"Select saved JSON projects for read-only corpus analysis and dictionary lookup",
+    "フィードバックを送る":"Send feedback",
+    "フィードバックフォーム":"Feedback form",
+    "クリックで閉じます":"Click to close",
+
+    "IDの採番規則":"ID numbering",
+    "書式":"Format",
+    "{n} は連番、{file} は録音名、{spk} は話者。空欄で既定の採番に戻ります。":"Use {n} for the sequence, {file} for the recording, and {spk} for the speaker. Leave blank for default numbering.",
+    "開始番号":"Start at",
+    "桁数":"Minimum digits",
+    "先頭のID例":"First ID",
+    "新しい区間に適用":"Apply to new segments",
+    "書式に {n} を1つ入れてください。ファイル名に使えない記号は使えません。":"Include {n} exactly once and use filename-safe characters.",
+    "開始前の余白（ms）":"Padding before speech (ms)",
+    "終了後の余白（ms）":"Padding after speech (ms)",
+    "波形表示":"Waveform display",
+    "全チャンネル":"All channels",
+    "合成波形":"Mixed waveform",
+    "＋ プロジェクトを追加":"+ Add project",
+    "「＋」で別のプロジェクトを同時に開けます（このタブ列で切り替え）":"Open another project with + and switch between projects here.",
+    "検索・分析・辞書は開いている全プロジェクトを串刺しで見ます":"Search, analysis and dictionary include all open projects.",
+    "横断":"Corpus",
+    "＝複数の保存（.json）を音声なしでまとめて読み、集計・検索・辞書をコーパスとして見る（読み取り専用）。":"opens several saved projects (.json) without audio for read-only corpus search, analysis and dictionary lookup.",
+    "複数のプロジェクトを":"To work on several projects",
+    "同時に編集":"at the same time",
+    "したいときは、画面最上部のタブ列で「＋ プロジェクトを追加」（検索・分析・辞書は自動で串刺しになります）。":", use “+ Add project” at the top. Search, analysis and dictionary cover all open projects.",
+    "波形を解析中…":"Analyzing waveform…",
+    "クリックで切替／ダブルクリックで名前を変更":"Click to switch. Double-click to rename.",
+    "未保存の変更あり":"Unsaved changes",
+    "このプロジェクトを閉じる":"Close this project",
+    "プロジェクトを追加で開く（音声・注釈は混ざりません。検索・分析は自動で串刺しになります）":"Open another project. Audio and annotations stay separate. Search and analysis cover all projects.",
+
     // 複数チャンネル（話者ごとに別WAV）
     "🎙 複数チャンネル（話者ごとのWAV）":"🎙 Multi-channel (one WAV per speaker)",
     "▶ デモ音声で試す（2チャンネル）":"▶ Try with demo audio (2 channels)",
@@ -6045,6 +6260,9 @@ $('dlDict').addEventListener('click',async()=>{
   };
   // 数値混じりの動的文言（区間数・件数・秒など）はパターンで英訳
   const PAT=[
+    [/^プロジェクト(\d+)$/,m=>'Project '+m[1]],
+    [/^(.+) ほか$/,m=>m[1]+' and others'],
+    [/^(\d+)チャンネル：(.+)　([\d.]+) 秒$/,m=>m[1]+' channels: '+m[2]+'　'+m[3]+' s'],
     [/^(\d+)区間　選択: #(\d+) ([\d.]+)–([\d.]+)s$/, m=>m[1]+' seg. — sel #'+m[2]+' '+m[3]+'–'+m[4]+'s'],
     [/^(\d+)区間$/, m=>m[1]+' seg.'],
     [/^(\d+)–(\d+) \/ (\d+)件$/, m=>m[1]+'–'+m[2]+' / '+m[3]],
@@ -6072,7 +6290,7 @@ $('dlDict').addEventListener('click',async()=>{
     bdrSepLbl:'<b>Sentence-end marks (bdr)</b> (type symbols in a row; a morpheme ending in one of these is treated as sentence-final = EOS)',
     helpFile:'<div class="note">Audio is expected to be uncompressed WAV (PCM). Files are never sent outside your browser — everything is processed locally, and the audio file itself is never modified.<br><br>To use “Load a project (.json)”, <b>load the matching WAV first</b> (the project does not contain the audio itself).</div>',
     helpSeg:'<div class="note"><b>Manual:</b> drag over an empty part of the waveform to select a range, then <b>press Enter</b> to make it a segment. <b>Auto:</b> detects runs of speech (allowing very short silences) and segments them at once (you can fix them by hand afterwards).<br><br>Auto-detect estimates a threshold from the noise floor and speech level and uses a dual threshold (hysteresis) to find speech runs. Silences shorter than “Min. silence” are bridged into one segment (default: only runs ≥ 0.5 s). Re-running carries over your annotations by time overlap.</div>',
-    helpWave:'<div class="note"><b>Speakers (overlap-ready):</b> add one with “+ Speaker”; the selected chip is the “active speaker”. New segments belong to it, and <b>different speakers may overlap in time</b> (overlap within one speaker is not allowed). Per-speaker lanes appear below the waveform. EAF is exported split per speaker (e.g. <code>text@speaker</code> with PARTICIPANT) so overlaps open correctly in ELAN.<br><br><b>Multi-channel (one mic per speaker):</b> load a separate WAV per speaker via “🎙 Multi-channel” in Panel 1 and each speaker gets its own stacked waveform (all assumed to start at the same instant). Drag inside a speaker’s band to create/adjust segments for that speaker. “Run auto-detect” detects each speaker on their own channel, so no cross-talk leaks in; playback and clipping also use that speaker’s channel.<br><br><b>Red bands</b> = speech not inside any segment (possible “missed” audio). Use ◀ ▶ to jump, “Preview” to listen, <b>“✓ Add as segment”</b> to keep it, or <b>“Ignore”</b> to drop it from the count.<br><br><b>Click a segment = play it</b>. <b>Double-click a segment = edit</b> (cursor lands in that row\'s text cell).<br>Click empty space = drop the playback cursor (<b>Space = play/pause from cursor</b>)<br>Drag empty space = select a range → <b>Enter to confirm as a segment</b> (Esc to cancel)<br>Drag a segment edge = move the boundary<br><b>Alt + double-click = split the segment</b><br>Wheel / two-finger swipe = pan; zoom with the ＋/− buttons or pinch (Ctrl + wheel)<br><br>Buttons below: <b>◀ Prev / Next ▶</b> step through and play segments; <b>Play selection / From cursor / Stop</b> control playback; <b>🗑 Delete selected</b> only removes the segment and its annotation — the audio is never changed.</div>',
+    helpWave:'<div class="note"><b>Speakers (overlap-ready):</b> add one with “+ Speaker”; the selected chip is the “active speaker”. New segments belong to it, and <b>different speakers may overlap in time</b> (overlap within one speaker is not allowed). Per-speaker lanes appear below the waveform. EAF is exported split per speaker (e.g. <code>text@speaker</code> with PARTICIPANT) so overlaps open correctly in ELAN.<br><br><b>Multiple microphones in one WAV:</b> use Waveform display above the timeline to see all channels together or inspect one channel. Edit segment boundaries on the shared timeline.<br><br><b>Separate WAV for each speaker:</b> load a separate WAV per speaker via “🎙 Multi-channel” in Panel 1 and each speaker gets its own stacked waveform (all assumed to start at the same instant). Drag inside a speaker’s band to create/adjust segments for that speaker. “Run auto-detect” detects each speaker on their own channel, so no cross-talk leaks in; playback and clipping also use that speaker’s channel.<br><br><b>Red bands</b> = speech not inside any segment (possible “missed” audio). Use ◀ ▶ to jump, “Preview” to listen, <b>“✓ Add as segment”</b> to keep it, or <b>“Ignore”</b> to drop it from the count.<br><br><b>Click a segment = play it</b>. <b>Double-click a segment = edit</b> (cursor lands in that row\'s text cell).<br>Click empty space = drop the playback cursor (<b>Space = play/pause from cursor</b>)<br>Drag empty space = select a range → <b>Enter to confirm as a segment</b> (Esc to cancel)<br>Drag a segment edge = move the boundary<br><b>Alt + double-click = split the segment</b><br>Wheel / two-finger swipe = pan; zoom with the ＋/− buttons or pinch (Ctrl + wheel)<br><br>Buttons below: <b>◀ Prev / Next ▶</b> step through and play segments; <b>Play selection / From cursor / Stop</b> control playback; <b>🗑 Delete selected</b> only removes the segment and its annotation — the audio is never changed.</div>',
     helpAnno:'<div class="note">Click a cell to edit. The <b>IPA palette is docked at the bottom</b> (it no longer pops in and out); click a symbol to insert it at the caret. “↓ Minimize” collapses it to just the frequent-symbols strip. With <b>“✎ Choose symbols” you pick just the symbols you use</b> (click to select/deselect; none selected = all shown; Reset shows all again), and your most-used symbols line up in the strip automatically. <b>While typing you can replay the segment’s audio with the palette’s “▶ Play this segment” button or Shift+Space</b> (your cursor stays put). On the palette’s <b>mini waveform</b>, click to play from that point or drag to play just that range — <b>freely hear any spot or span inside the segment</b>. Enter in the text field = next row. Start/end (seconds) are editable too.<br><br>With a morph layer, hyphen (-), equals (=) and plus (+) in the text <b>split it into morphemes</b>, and you fill layers under morph (gloss · pos by default) per morpheme (Enter = next morpheme). Add layers freely: parent “segment” gives one field per segment; “morph” or its children give one field per morpheme.<br><br>When surface and underlying forms differ (e.g. text <code>kaita</code> / underlying <code>kak-ta</code>), add a segment-level layer for the underlying form (e.g. <code>udl</code>) and set “morph split source” to it.<br><br>“Show layer” focuses on one layer (data is kept). Records show 5 at a time; use ◀ ▶ to move.</div>',
     helpExport:'<div class="note">EAF exports <code>ID</code>, <code>text</code>, <code>trans</code> plus your layers with ELAN\'s parent-child structure (<code>trans</code> = Symbolic Association of text, <code>morph</code> = Symbolic Subdivision of text/udl, other layers = Symbolic Association to the chosen parent; type and constraint declarations included). Put it beside the WAV to open in ELAN.<br><br>TSV / JSON include every layer (morph layers merged into a gloss line, e.g. <code>go-EP-PST</code>). The ZIP holds a WAV per segment plus <code>manifest.csv</code>.<br><br>“Save project” stores segments, annotations, layer setup and the ignore list as JSON. To resume, load the same WAV first, then this JSON.</div>'
   };
@@ -6081,7 +6299,7 @@ $('dlDict').addEventListener('click',async()=>{
     while(el){const t=el.tagName;
       if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='INPUT'||t==='CANVAS'||t==='OPTION'&&false)return true;
       if(el.getAttribute&&el.getAttribute('data-i18n-skip')!=null)return true;
-      if(el.isContentEditable)return true; el=el.parentElement;}
+      if(el.isContentEditable||el.classList?.contains('helpsrc'))return true; el=el.parentElement;}
     return false;};
   function trNode(n){const raw=n.nodeValue,key=raw.trim();if(!key)return;
     if(lang==='en'){let en=EN[key];if(en==null)en=applyPat(key);if(en!=null&&n.__ja==null){n.__ja=raw;n.nodeValue=raw.replace(key,en);}}
@@ -6089,6 +6307,12 @@ $('dlDict').addEventListener('click',async()=>{
   function walk(root){
     if(root.nodeType===3){if(!skip(root))trNode(root);return;}
     if(root.nodeType!==1)return;
+    const translateTitle=el=>{
+      if(lang==='en'&&EN[el.title]&&el.__jaTitle==null){el.__jaTitle=el.title;el.title=EN[el.title];}
+      else if(lang!=='en'&&el.__jaTitle!=null){el.title=el.__jaTitle;delete el.__jaTitle;}
+    };
+    if(root.hasAttribute('title'))translateTitle(root);
+    root.querySelectorAll('[title]').forEach(translateTitle);
     const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];
     while(tw.nextNode())ns.push(tw.currentNode);
     ns.forEach(n=>{if(!skip(n))trNode(n);});}

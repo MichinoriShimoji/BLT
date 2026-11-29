@@ -898,8 +898,10 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
 
 <div class="card hidden" id="cardTable">
   <div class="optrow" id="annoPager">
-    <label class="note">表示レイヤー</label>
+    <label class="note" for="viewLayer">表示レイヤー</label>
     <select id="viewLayer"></select>
+    <label class="note" for="viewSpeaker">表示話者</label>
+    <select id="viewSpeaker"><option value="">全話者</option></select>
     <span class="sep" style="width:1px;height:20px;background:var(--line)"></span>
     <button id="btnPgPrev" disabled>◀ 前の5件</button>
     <span id="pgInfo" class="note" style="font-family:var(--mono)">0件</span>
@@ -1063,6 +1065,7 @@ let tracks=[];                       // multi: [{spk,file,wavInfo,env,audio}] �
 function trackOf(spk){return tracks.find(t=>t.spk===spk)||null}
 
 /* ---------- 話者（オーバーラップ対応：話者ごとにトラック） ---------- */
+let viewSpeaker='';
 let speakers=['A'], activeSpk='A';   // 話者リストと、新規レコードの話者
 const SPK_COLORS=['#3d4550','#b4540f','#2e9e8a','#8a4fb0','#a8852a','#318a5a','#b02e6a'];
 function spkColor(id){const i=Math.max(0,speakers.indexOf(id));return SPK_COLORS[i%SPK_COLORS.length]}
@@ -1082,6 +1085,7 @@ function spkBounds(i){
   return [lo,hi];
 }
 function renderSpkBar(){
+  syncSpeakerFilter();
   const wrap=$('spkChips');if(!wrap)return;
   wrap.innerHTML=speakers.map(id=>{
     const n=segs.filter(s=>s.spk===id).length;
@@ -1208,6 +1212,7 @@ $('projInput').addEventListener('change',async ev=>{
     if(p.multiCh&&!multiCh&&!confirm('この保存は「複数チャンネル（話者ごとのWAV）」で作成されています（'+(p.trackFiles||[]).map(t=>t.spk+'='+t.name).join(' / ')+'）。\n単一の音声で読み込んでいますが、このまま続けますか？\n（本来は「🎙 複数チャンネル」から、保存時と同じ順番でWAVを選び直すのが正確です）'))return;
     if(p.multiCh&&multiCh&&p.trackFiles&&p.trackFiles.length!==tracks.length&&!confirm('保存時は '+p.trackFiles.length+' チャンネル、現在は '+tracks.length+' チャンネルです。話者と音声の対応がずれる可能性があります。続けますか？'))return;
     if(!p.multiCh&&p.wavName&&wavFile&&p.wavName!==wavFile.name&&!confirm('保存時のWAV名（'+p.wavName+'）と現在のWAV（'+wavFile.name+'）が違います。読み込みますか？'))return;
+    viewSpeaker='';
     speakers=Array.isArray(p.speakers)&&p.speakers.length?p.speakers.slice():['A'];
     segs=p.segs.map(s=>{
       const o={t0:+s.t0,t1:+s.t1,id:s.id||'',spk:s.spk||speakers[0],text:s.text||'',note:s.note||'',tv:(s.tv&&typeof s.tv==='object')?s.tv:{}};
@@ -1538,7 +1543,7 @@ async function importEaf(xmlText){
   if(!recs.length)throw new Error('注釈区間が見つかりません');
   const spkSet=[]; recs.forEach(r=>{if(r.spk&&!spkSet.includes(r.spk))spkSet.push(r.spk)});  // spk層/＠話者から実話者を再構築
   speakers=spkSet.length?spkSet:['A']; activeSpk=speakers[0];
-  mainTextName=mainName; customPreset=null; viewLayer='all';
+  mainTextName=mainName; customPreset=null; viewLayer='all';viewSpeaker='';
   const [src]=sourceParents;
   morphSrc=sourceParents.size===1&&segLayers.has(src)?src:'text';
   tiersDef=[...morphLayers].map(n=>({name:n,parent:'morph'}))
@@ -1597,7 +1602,7 @@ async function loadFile(f){
     $('cardBrand').classList.add('hidden');   // 作業が始まったら初期画面のブランドカードは隠す
     document.querySelectorAll('#saveBar button').forEach(b=>b.disabled=false);
     view={t0:0,t1:Math.min(15,env.dur)};
-    speakers=['A'];activeSpk='A';renderSpkBar();
+    viewSpeaker='';speakers=['A'];activeSpk='A';renderSpkBar();
     idRule=null;syncIdRule();
     segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};anSel=null;afterSegChange();
     hideLoad();
@@ -1629,7 +1634,7 @@ async function loadFiles(fileList){
     }
     multiCh=true;
     tracks=newTracks;
-    speakers=tracks.map(t=>t.spk);activeSpk=speakers[0];
+    viewSpeaker='';speakers=tracks.map(t=>t.spk);activeSpk=speakers[0];
     env=combinedEnv(tracks);
     wavFile=tracks[0].file;wavInfo=tracks[0].wavInfo;
     applyWaveHeight();
@@ -2156,7 +2161,7 @@ function wsBlank(){
     wavFile:null,wavInfo:null,env:null,multiCh:false,tracks:[],speakers:['A'],activeSpk:'A',
     segs:[],sel:-1,view:{t0:0,t1:1},missed:[],ignoredMiss:[],cursorT:null,
     mainTextName:'text',customPreset:null,glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
-    page:0,viewLayer:'all',ctxLayer:'text',lexicon:{},sessionId:'',savedSnap:'',startMode:null,
+    page:0,viewLayer:'all',viewSpeaker:'',ctxLayer:'text',lexicon:{},sessionId:'',savedSnap:'',startMode:null,
     playerSrc:'',
     ui:{cardFile:false,cardSeg:true,cardBrand:false,startChooser:false,startFlow:true,resumeStep2:true,
         flowMsg:'',wavName:'未選択',wavOk:false,waveMin:false}};
@@ -2172,7 +2177,7 @@ function wsCapture(){
   Object.assign(w,{idRule,wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
     segs,sel,view,missed,ignoredMiss,cursorT,
     mainTextName,customPreset,glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
-    page,viewLayer,ctxLayer,lexicon,sessionId,savedSnap,startMode,
+    page,viewLayer,viewSpeaker,ctxLayer,lexicon,sessionId,savedSnap,startMode,
     playerSrc:($('player')?$('player').src:'')});
   w.ui={cardFile:$('cardFile').classList.contains('hidden'),
     cardSeg:$('cardSeg').classList.contains('hidden'),
@@ -2209,7 +2214,7 @@ function wsActivate(i,skipCapture){
   glossOn=w.glossOn; tiersDef=w.tiersDef; morphSrc=w.morphSrc;
   applyMorphSeps(w.mseps); if(typeof syncMorphSepInput==='function')try{syncMorphSepInput()}catch(e){}
   applyBdrSeps(w.bseps); if(typeof syncBdrSepInput==='function')try{syncBdrSepInput()}catch(e){}
-  page=w.page||0; viewLayer=w.viewLayer||'all'; ctxLayer=w.ctxLayer||'text';
+  page=w.page||0; viewSpeaker=w.viewSpeaker||''; viewLayer=w.viewLayer||'all'; ctxLayer=w.ctxLayer||'text';
   lexicon=w.lexicon||{}; sessionId=w.sessionId||''; savedSnap=w.savedSnap||''; startMode=w.startMode||null;
   drag=null; pend=null; anIndexCache=null; anSel=null;
   if(typeof corpusRecs!=='undefined')corpusRecs=null;
@@ -2880,11 +2885,16 @@ $('cardWave').querySelector('h2').addEventListener('click',e=>{
 });
 
 /* ---------- 選択区間の操作 ---------- */
-function afterSelChange(scroll){
+function afterSelChange(scroll,revealRow=false){
   // 選択レコードが別ページにあれば自動でページを切り替える
   if(sel>=0){
-    const p=Math.floor(sel/PAGE);
-    if(p!==page){page=p;renderTable()}
+    const switchSpeaker=revealRow&&viewSpeaker&&segs[sel]&&viewSpeaker!==segs[sel].spk;
+    if(switchSpeaker){viewSpeaker=segs[sel].spk;syncSpeakerFilter();}
+    const position=viewSpeaker?annotationIndices().indexOf(sel):sel;
+    if(position>=0){
+      const target=Math.floor(position/PAGE);
+      if(target!==page||switchSpeaker){page=target;renderTable();}
+    }
   }
   document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('selrow',+tr.dataset.i===sel));
   const cb=$('ctxBody');
@@ -2918,6 +2928,7 @@ $('btnMergeNext').addEventListener('click',()=>mergeSel(1));
 function gotoSeg(delta){
   if(!segs||!segs.length)return;
   let i=sel<0?(delta>0?0:segs.length-1):sel+delta;
+  while(segs[i]&&viewSpeaker&&segs[i].spk!==viewSpeaker)i+=delta;
   if(i<0||i>=segs.length)return;
   sel=i; setActiveSpk(segs[i].spk); afterSelChange(); focusSeg(i); rowIntoView(i); playSeg(i);
 }
@@ -2926,7 +2937,7 @@ $('btnNextSeg').addEventListener('click',()=>gotoSeg(1));
 // 区間をダブルクリック＝編集：選択してその行の text セルにフォーカス
 function editSeg(i){
   if(i<0||!segs[i])return;
-  sel=i; setActiveSpk(segs[i].spk); afterSelChange(); focusSeg(i); rowIntoView(i);
+  sel=i; setActiveSpk(segs[i].spk); afterSelChange(true,true); focusSeg(i); rowIntoView(i);
   const tr=$('tb').querySelector('tr[data-i="'+i+'"]:not(.glossrow)');
   if(tr){
     const cell=tr.querySelector('.ttline[data-k="text"]')||tr.querySelector('[data-k="text"]')||tr.querySelector('[contenteditable]');
@@ -3163,7 +3174,7 @@ function refreshTierUI(){
   // 表示レイヤーの選択肢（text・trans＋morph＋カスタム層）
   const vl=$('viewLayer');
   vl.innerHTML='<option value="all">すべてのレイヤー</option>'
-    +'<option value="spk">spk（話者）のみ</option>'
+    +'<option value="spk">spk（話者ID列）のみ</option>'
     +'<option value="text">'+escHtml(mainTextName)+' のみ</option>'
     +'<option value="trans">trans のみ</option>'
     +(glossOn?'<option value="morph">morph のみ</option>':'')
@@ -3447,7 +3458,7 @@ $('ctxLayer').addEventListener('change',()=>{ctxLayer=$('ctxLayer').value;render
 $('ctxBody').addEventListener('click',e=>{
   const r=e.target.closest('.ctxrec');if(!r)return;
   const i=+r.dataset.i;if(isNaN(i)||!segs[i])return;
-  sel=i;setActiveSpk(segs[i].spk);afterSelChange();focusSeg(i);
+  sel=i;setActiveSpk(segs[i].spk);afterSelChange(true,true);focusSeg(i);
 });
 
 /* ---------- 表示レイヤーの抽出とページング（5件/ページ） ---------- */
@@ -3503,8 +3514,27 @@ function glossRowHtml(s,i){
 // ページ送りは表の上と下（IDの振り直しの隣）の2か所にある。長い表で下まで
 // 読んだあと、上まで戻らずに次の5件へ行けるように。
 function eachPager(ids,fn){ids.forEach(id=>{const e=$(id);if(e)fn(e)})}
-function updatePager(){
-  const n=segs.length;
+function syncSpeakerFilter(){
+  const select=$('viewSpeaker');
+  if(viewSpeaker&&!speakers.includes(viewSpeaker))viewSpeaker='';
+  const options=select.options;
+  if(options.length!==speakers.length+1||speakers.some((id,i)=>options[i+1].value!==id)){
+    select.length=1;
+    for(const id of speakers){
+      const option=new Option(id,id);
+      option.setAttribute('data-i18n-skip','');
+      select.add(option);
+    }
+  }
+  select.value=viewSpeaker;
+}
+// Keep original segment indices for editing, playback and row numbers.
+function annotationIndices(){
+  const indices=[];
+  segs.forEach((s,i)=>{if(!viewSpeaker||s.spk===viewSpeaker)indices.push(i);});
+  return indices;
+}
+function updatePager(n){
   const start=n?page*PAGE+1:0, end=Math.min(n,page*PAGE+PAGE);
   const info=n?(start+'–'+end+' / '+n+'件'):'0件';
   eachPager(['pgInfo','pgInfo2'],e=>e.textContent=info);
@@ -3513,14 +3543,15 @@ function updatePager(){
 }
 function renderTable(){
   const tb=$('tb');
-  page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(segs.length/PAGE)-1)));
-  const v=visCols(), start=page*PAGE, end=Math.min(segs.length,start+PAGE);
+  const indices=annotationIndices();
+  page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(indices.length/PAGE)-1)));
+  const v=visCols(), start=page*PAGE;
   $('tbHead').innerHTML='<tr><th>#</th><th></th><th>ID</th>'
     +(v.spk?'<th>spk</th>':'')
     +((v.text||v.trans)?'<th>'+escHtml(mainTextName)+' / trans</th>':'')
     +'</tr>';
-  tb.innerHTML=segs.slice(start,end).map((s,k)=>{
-    const i=start+k;
+  tb.innerHTML=indices.slice(start,start+PAGE).map(i=>{
+    const s=segs[i];
     let h='<tr data-i="'+i+'"'+(i===sel?' class="selrow"':'')+'>'
       +'<td class="num numtime">'
         +'<div class="rnum">'+(i+1)+'</div>'
@@ -3539,16 +3570,27 @@ function renderTable(){
     if(subrowOn())h+=glossRowHtml(s,i);
     return h;
   }).join('');
-  updatePager();
+  if(viewSpeaker&&!indices.length){
+    tb.innerHTML='<tr><td colspan="5" class="note">この話者の注釈はありません。</td></tr>';
+  }
+  updatePager(indices.length);
 }
 function goPage(d,fromBottom){
   page+=d; renderTable();
   // 下のページ送りから来たときは、新しいページの先頭行まで戻す（そのままだと
   // 表の末尾を見たまま中身が入れ替わって、どこを読んでいたか分からなくなる）
-  if(fromBottom) rowIntoView(page*PAGE);
+  if(fromBottom){
+    const first=$('tb').querySelector('tr[data-i]');
+    if(first)rowIntoView(+first.dataset.i);
+  }
 }
 eachPager(['btnPgPrev','btnPgPrev2'],e=>e.addEventListener('click',()=>goPage(-1,e.id==='btnPgPrev2')));
 eachPager(['btnPgNext','btnPgNext2'],e=>e.addEventListener('click',()=>goPage(1,e.id==='btnPgNext2')));
+$('viewSpeaker').addEventListener('change',()=>{
+  viewSpeaker=$('viewSpeaker').value;page=0;
+  if(viewSpeaker&&segs[sel]?.spk!==viewSpeaker)sel=-1;
+  renderTable();afterSelChange(false);
+});
 $('viewLayer').addEventListener('change',()=>{viewLayer=$('viewLayer').value;renderTable()});
 function rowIntoView(i){
   const tr=$('tb').querySelector('tr[data-i="'+i+'"]:not(.glossrow)');
@@ -3691,6 +3733,10 @@ $('tb').addEventListener('focusout',e=>{
       }
       ensureSpk(newSpk);s.spk=newSpk;setActiveSpk(newSpk);
       computeMissed();draw();drawOvw();renderSpkBar();
+      if(viewSpeaker){
+        if(sel===i)sel=-1;
+        rerenderSoon(()=>{renderTable();afterSelChange(false);});
+      }
     }
     td.textContent=s.spk;
   }else{
@@ -3731,14 +3777,17 @@ $('tb').addEventListener('keydown',e=>{
   if(e.key==='Enter'){
     e.preventDefault();
     const i=+td.closest('tr').dataset.i;
-    let next=$('tb').querySelector('tr[data-i="'+(i+1)+'"]:not(.glossrow)');
-    if(!next&&i+1<segs.length){
-      // 次のレコードが別ページ → ページを送ってから同じ列へ
-      page=Math.floor((i+1)/PAGE);renderTable();
-      next=$('tb').querySelector('tr[data-i="'+(i+1)+'"]:not(.glossrow)');
+    const key=td.dataset.k;
+    const indices=annotationIndices(),position=indices.indexOf(i);
+    const next=indices[position+1];
+    td.blur();   // Commit the current cell before replacing its page.
+    if(position>=0&&next!=null){
+      const nextPosition=key==='spk'&&viewSpeaker?annotationIndices().indexOf(next):position+1;
+      const target=Math.floor(nextPosition/PAGE);
+      if(target!==page){page=target;renderTable();}
+      const cell=$('tb').querySelector('tr[data-i="'+next+'"]:not(.glossrow) [data-k="'+key+'"]');
+      if(cell)cell.focus();
     }
-    if(next){const c=next.querySelector('[data-k="'+td.dataset.k+'"]');c&&c.focus()}
-    else td.blur();
   }
   if(e.key==='Escape')td.blur();
 });
@@ -5178,14 +5227,14 @@ function wsJumpToRec(ri){
   const li=rec.si;
   wsActivate(rec.sess.wsIndex);
   switchTab('anno');
-  if(segs[li]){sel=li;setActiveSpk(segs[li].spk);afterSelChange();focusSeg(li);}
+  if(segs[li]){sel=li;setActiveSpk(segs[li].spk);afterSelChange(true,true);focusSeg(li);}
 }
 $('anDict').addEventListener('click',e=>{
   const pl=e.target.closest('.explay');if(!pl)return;
   if(pl.classList.contains('wsjump')){wsJumpToRec(+pl.dataset.ri);return;}
   if(pl.classList.contains('cplay')){corpusPlayRec(+pl.dataset.ri);return;}
   const si=+pl.dataset.si, s=segs[si];if(!s)return;
-  if(pl.classList.contains('anjump')){switchTab('anno');sel=si;setActiveSpk(s.spk);afterSelChange();focusSeg(si);}
+  if(pl.classList.contains('anjump')){switchTab('anno');sel=si;setActiveSpk(s.spk);afterSelChange(true,true);focusSeg(si);}
   else playRange(s.t0,s.t1,s.spk);
 });
 // タブ切り替え
@@ -5373,7 +5422,7 @@ $('srchConds').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefau
 $('srchResults').addEventListener('click',e=>{
   const kp=e.target.closest('.kplay'); if(kp){corpusPlayRec(+kp.dataset.ri);return;}
   const wj=e.target.closest('.srch-jump-ws'); if(wj){wsJumpToRec(+wj.dataset.ri);return;}
-  const b=e.target.closest('.srch-jump');if(!b||corpusOn())return;const si=+b.dataset.si,s=segs[si];switchTab('anno');sel=si;if(typeof setActiveSpk==='function')setActiveSpk(s.spk);afterSelChange();focusSeg(si);});
+  const b=e.target.closest('.srch-jump');if(!b||corpusOn())return;const si=+b.dataset.si,s=segs[si];switchTab('anno');sel=si;if(typeof setActiveSpk==='function')setActiveSpk(s.spk);afterSelChange(true,true);focusSeg(si);});
 
 /* ---------- 辞書HTML＋音声ZIPの書き出し ---------- */
 // 用例レンダリング用に、各レコードの形態素・グロス・語境界をまとめる
@@ -6037,6 +6086,7 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "spk（話者ID列）のみ":"spk (speaker ID column) only","表示話者":"Show speaker","全話者":"All speakers","この話者の注釈はありません。":"No annotations for this speaker.",
     "📚 プロジェクトを追加（.json・複数可）":"📚 Add projects (.json, multiple files)",
     "いま作業中のプロジェクトだけを集計しています":"Showing results for the current project.",
 

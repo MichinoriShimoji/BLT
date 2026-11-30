@@ -119,6 +119,10 @@ details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
 .allo-edit[open]>*+*{margin-top:.5em}
 .allo-route,.allo-route label,.allo-choices{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .6em}
 .allo-route b{font-family:var(--ipa);overflow-wrap:anywhere}.allo-route select{max-width:100%}
+.allo-result{margin:.5em 0;padding:.45em .75em;border-inline-start:4px solid var(--done);overflow-wrap:anywhere;scroll-margin-block:6rem}
+.allo-result .note{display:block}
+.allo-edit.allo-followup{border:0;padding:0;background:transparent}
+.allo-followup summary{width:fit-content;color:var(--muted);font-size:.88rem;font-weight:normal}
 #anDict .dhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 #anDict .dhw{font-family:var(--ipa);font-size:24px;font-weight:700;color:var(--accent-ink)}
 #anDict .ddef{width:100%;min-height:52px;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:14px;font-family:var(--ipa);resize:vertical;margin:4px 0 10px}
@@ -4815,6 +4819,7 @@ $('dlProj').addEventListener('click',()=>{
   const audio=env?{name:(wavFile?wavFile.name:''),dur:+env.dur.toFixed(3),rate:(wavInfo?wavInfo.rate:0),bytes:(wavFile?wavFile.size:0)}:null;
   dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions,headRules,palette},multi),null,1),'application/json');
   markSaved();   // プロジェクト保存＝この状態を「保存済み」基準に
+  if(!dictionaryProject)$('alloUnsaved')?.remove();
 });
 // ヘッダーの保存バー（隠した書き出しカードと同じ処理を呼ぶ）
 [['hdrEaf','dlEaf'],['hdrTsv','dlTsv'],['hdrJson','dlJson'],['hdrZip','dlZip'],['hdrGb4e','dlGb4e'],['hdrWord','dlWord'],['hdrProj','dlProj']]
@@ -4944,6 +4949,7 @@ function saveDictionary(){
   new DataView(header.buffer).setUint32(8,manifest.length,true);
   dl(sanBase(title,'dictionary')+'.bltdict',new Blob([header,manifest,...blobs]));
   dictionaryProject.dirty=false;syncDictionaryControls();
+  $('alloUnsaved')?.remove();
 }
 async function readDictionary(file){
   const invalid=()=>new Error('辞書プロジェクトの形式または内容を確認してください。');
@@ -5209,9 +5215,12 @@ function readHeadRules(value){
 function formSummary(forms,head){
   return Object.keys(forms).filter(f=>f!==head).map(f=>f+' ('+forms[f]+')').join('、');
 }
-function allomorphPanel(e){
+function allomorphPanel(e,mergedFrom){
   const summary=formSummary(e.forms,e.head);
   const label=summary?'<div><b>異形態</b> '+escHtml(summary)+'</div>':'';
+  const result=mergedFrom?'<div class="allo-result" role="status" tabindex="-1"><strong>'
+    +escHtml(mergedFrom+' を '+e.head+' の異形態として編入しました。')+'</strong>'
+    +'<small id="alloUnsaved" class="note">'+(dictionaryProject?'辞書ファイルには未保存':'プロジェクトファイルには未保存')+'</small></div>':'';
   if(!e.gloss||corpusOn()&&!dictionaryProject)return label;
   const candidates=Object.values(anIndexCache.idx).filter(other=>other.gloss===e.gloss&&other!==e);
   const rules=dictionaryProject?.headRules||headRules;
@@ -5226,12 +5235,14 @@ function allomorphPanel(e){
     +'</select> <button type="button" id="alloDetach">この形を別見出しに戻す</button></div>':'';
   const choices=candidates.map(other=>'<button type="button" data-join="'+escHtml(other.key)+'">＋ '
     +escHtml(other.head)+' <small>'+escHtml(Object.keys(other.poss).join(' / '))+' ('+other.count+')</small></button>').join(' ');
-  return '<details class="allo-edit'+(options?' allo-transfer':'')+'"><summary>'
-    +(options?'異形態として別見出しに編入する':'主見出しの設定')+'</summary>'
+  const summaryText=mergedFrom?'異形態の設定を編集':options?'異形態として別見出しに編入する':'主見出しの設定';
+  const controls='<details class="allo-edit'+(mergedFrom?' allo-followup':options?' allo-transfer':'')+'"><summary>'
+    +summaryText+'</summary>'
     +(options?'<div class="allo-route"><span>編入元</span> <b data-i18n-skip>'+escHtml(e.head)+'</b> <span aria-hidden="true">→</span> '
       +'<label>編入先の主見出し <select id="alloMain"><option value="" selected disabled>選択してください</option>'+options+'</select></label></div>':'')
     +(choices?'<div><b>この見出しに異形態を追加</b><div class="allo-choices">'+choices+'</div></div>':'')
-    +(reset?' <button id="alloReset" type="button">このグロスの手動指定を解除</button>':'')+detach+'</details>'+label;
+    +(reset?' <button id="alloReset" type="button">このグロスの手動指定を解除</button>':'')+detach+'</details>';
+  return mergedFrom?result+label+controls:controls+label;
 }
 function applyHeadChoice(e,action,joinKey){
   const cache=anIndexCache;
@@ -5268,13 +5279,18 @@ function applyHeadChoice(e,action,joinKey){
   const idx=anIndexCache.idx;
   const target=idx[entryKey(main,e.gloss)]||Object.values(idx).find(row=>row.gloss===e.gloss&&Object.hasOwn(row.forms,Object.keys(e.forms)[0]));
   if(target){
+    if(action==='group'){
+      renderDict(target.key,joinKey?cache.idx[joinKey].head:e.head);
+      $('anDict').querySelector('.allo-result')?.focus();
+      return;
+    }
     renderDict(target.key);
     const editor=$('anDict').querySelector('.allo-edit');
     if(editor){editor.open=true;($('alloMain')||editor.querySelector('summary')).focus({preventScroll:true});}
   }
 }
 
-function renderDict(key){
+function renderDict(key,mergedFrom){
   anSel=key;
   document.querySelectorAll('#anIndex .anrow').forEach(r=>r.classList.toggle('cur',r.dataset.entry===key));
   const a=anIndexCache, e=a&&a.idx[key];
@@ -5293,7 +5309,7 @@ function renderDict(key){
   const poss=vrow('pos',e.poss);
   let html='<div class="dhead"><span class="dhw">'+escHtml(head)+'</span>'
     +'<span>'+escHtml(e.gloss||'グロス未入力')+'</span><span class="note">'+types+' / '+e.count+'例</span></div>'
-    +allomorphPanel(e)
+    +allomorphPanel(e,mergedFrom)
     +'<div class="dglosses"><b>gloss層から:</b> '+glosses+'</div>'
     +(Object.keys(e.poss).length?'<div class="dglosses"><b>品詞（pos層）:</b> '+poss+'</div>':'')
     +(corpusOn()
@@ -6539,6 +6555,7 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "異形態の設定を編集":"Edit allomorph settings","辞書ファイルには未保存":"Not yet saved to the dictionary file","プロジェクトファイルには未保存":"Not yet saved to the project file",
     "この形を別見出しに戻す":"Separate this form","異形態":"Allomorphs","異形態として別見出しに編入する":"Move to another headword as an allomorph","主見出しの設定":"Headword settings","主見出し":"Headword",
     "編入元":"Current headword","編入先の主見出し":"Destination headword","選択してください":"Select…","この見出しに異形態を追加":"Add an allomorph to this headword","このグロスの手動指定を解除":"Reset manual groups for this gloss",
     "形とグロスの組み合わせごとに表示します。":"Each entry represents a form and gloss pair.",
@@ -6785,6 +6802,7 @@ $('dlDict').addEventListener('click',async()=>{
   };
   // 数値混じりの動的文言（区間数・件数・秒など）はパターンで英訳
   const PAT=[
+    [/^(.+?) を (.+) の異形態として編入しました。$/,m=>m[1]+' is now an allomorph of '+m[2]+'.'],
     [/^プロジェクト(\d+)$/,m=>'Project '+m[1]],
     [/^(.+) ほか$/,m=>m[1]+' and others'],
     [/^(\d+)チャンネル：(.+)　([\d.]+) 秒$/,m=>m[1]+' channels: '+m[2]+'　'+m[3]+' s'],

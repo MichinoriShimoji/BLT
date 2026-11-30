@@ -117,7 +117,7 @@ details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
 .allo-transfer summary{color:var(--accent-ink);font-size:1rem}
 .allo-edit summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .allo-edit[open]>*+*{margin-top:.5em}
-.allo-route,.allo-route label,.allo-choices{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .6em}
+.allo-route,.allo-route label{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .6em}
 .allo-route b{font-family:var(--ipa);overflow-wrap:anywhere}.allo-route select{max-width:100%}
 .allo-result{margin:.5em 0;padding:.45em .75em;border-inline-start:4px solid var(--done);overflow-wrap:anywhere;scroll-margin-block:6rem}
 .allo-result .note{display:block}
@@ -5233,32 +5233,28 @@ function allomorphPanel(e,mergedFrom){
   const variants=Object.keys(e.forms).filter(f=>f!==e.head);
   const detach=variants.length?'<div><select id="alloSeparate" aria-label="異形態">'+variants.map(f=>'<option value="'+escHtml(f)+'">'+escHtml(f)+'</option>').join('')
     +'</select> <button type="button" id="alloDetach">この形を別見出しに戻す</button></div>':'';
-  const choices=candidates.map(other=>'<button type="button" data-join="'+escHtml(other.key)+'">＋ '
-    +escHtml(other.head)+' <small>'+escHtml(Object.keys(other.poss).join(' / '))+' ('+other.count+')</small></button>').join(' ');
   const summaryText=mergedFrom?'異形態の設定を編集':options?'異形態として別見出しに編入する':'主見出しの設定';
   const controls='<details class="allo-edit'+(mergedFrom?' allo-followup':options?' allo-transfer':'')+'"><summary>'
     +summaryText+'</summary>'
     +(options?'<div class="allo-route"><span>編入元</span> <b data-i18n-skip>'+escHtml(e.head)+'</b> <span aria-hidden="true">→</span> '
       +'<label>編入先の主見出し <select id="alloMain"><option value="" selected disabled>選択してください</option>'+options+'</select></label></div>':'')
-    +(choices?'<div><b>この見出しに異形態を追加</b><div class="allo-choices">'+choices+'</div></div>':'')
     +(reset?' <button id="alloReset" type="button">このグロスの手動指定を解除</button>':'')+detach+'</details>';
   return mergedFrom?result+label+controls:controls+label;
 }
-function applyHeadChoice(e,action,joinKey){
+function applyHeadChoice(e,action){
   const cache=anIndexCache;
   const rules=dictionaryProject?.headRules||headRules;
-  const main=action==='detach'?$('alloSeparate').value:action==='reset'||joinKey?e.head:$('alloMain').value;
+  const main=action==='detach'?$('alloSeparate').value:action==='reset'?e.head:$('alloMain').value;
   if(action==='detach'){
     for(const id of e.tokens)if(JSON.parse(id)[0]===main)rules[id]=main;
     rules[entryKey(main,e.gloss)]=main;
   }else if(action==='reset'){
     for(const key of Object.keys(rules))if(JSON.parse(key)[1]===e.gloss)delete rules[key];
   }else{
-    const chosen=joinKey?[e,cache.idx[joinKey]]:[e];
-    const mainGroup=cache.idx[entryKey(main,e.gloss)];
-    if(mainGroup&&!chosen.includes(mainGroup))chosen.push(mainGroup);
-    const definitions=dictionaryProject?.entryDefinitions||entryDefinitions;
     const mainKey=entryKey(main,e.gloss);
+    const mainGroup=cache.idx[mainKey];
+    const chosen=mainGroup&&mainGroup!==e?[e,mainGroup]:[e];
+    const definitions=dictionaryProject?.entryDefinitions||entryDefinitions;
     if(!Object.hasOwn(definitions,mainKey)){
       const edited=[...new Set(chosen.map(g=>definitions[g.key]).filter(v=>v!=null))];
       if(edited.length)definitions[mainKey]=edited.join(' ／ ');
@@ -5280,7 +5276,7 @@ function applyHeadChoice(e,action,joinKey){
   const target=idx[entryKey(main,e.gloss)]||Object.values(idx).find(row=>row.gloss===e.gloss&&Object.hasOwn(row.forms,Object.keys(e.forms)[0]));
   if(target){
     if(action==='group'){
-      renderDict(target.key,joinKey?cache.idx[joinKey].head:e.head);
+      renderDict(target.key,e.head);
       $('anDict').querySelector('.allo-result')?.focus();
       return;
     }
@@ -5330,14 +5326,7 @@ function renderDict(key,mergedFrom){
     +'<div class="note" style="margin-bottom:5px"><b>用例（'+e.occ.length+'）</b></div>';
   html+=e.occ.map(o=>exampleHtml(o.si,o.k)).join('');
   $('anDict').innerHTML=html;
-  if($('alloMain')){
-    $('alloMain').onchange=()=>applyHeadChoice(e,'group');
-    const choices=$('anDict').querySelector('.allo-choices');
-    if(choices)choices.onclick=ev=>{
-      const button=ev.target.closest('[data-join]');
-      if(button)applyHeadChoice(e,'group',button.dataset.join);
-    };
-  }
+  if($('alloMain'))$('alloMain').onchange=()=>applyHeadChoice(e,'group');
   if($('alloDetach'))$('alloDetach').onclick=()=>applyHeadChoice(e,'detach');
   if($('alloReset'))$('alloReset').onclick=()=>applyHeadChoice(e,'reset');
   if(dictionaryProject){
@@ -6557,7 +6546,7 @@ $('dlDict').addEventListener('click',async()=>{
   const EN={
     "異形態の設定を編集":"Edit allomorph settings","辞書ファイルには未保存":"Not yet saved to the dictionary file","プロジェクトファイルには未保存":"Not yet saved to the project file",
     "この形を別見出しに戻す":"Separate this form","異形態":"Allomorphs","異形態として別見出しに編入する":"Move to another headword as an allomorph","主見出しの設定":"Headword settings","主見出し":"Headword",
-    "編入元":"Current headword","編入先の主見出し":"Destination headword","選択してください":"Select…","この見出しに異形態を追加":"Add an allomorph to this headword","このグロスの手動指定を解除":"Reset manual groups for this gloss",
+    "編入元":"Current headword","編入先の主見出し":"Destination headword","選択してください":"Select…","このグロスの手動指定を解除":"Reset manual groups for this gloss",
     "形とグロスの組み合わせごとに表示します。":"Each entry represents a form and gloss pair.",
     "旧版の語義（グロス未指定）":"Legacy definition (gloss unspecified)","グロス未入力":"No gloss",
     "辞書プロジェクト":"Dictionary project",

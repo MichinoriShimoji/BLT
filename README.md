@@ -11,6 +11,24 @@ no external libraries, and your data never leaves your machine.
 
 🔗 **Live version:** https://michinorishimoji.github.io/mshimoji.com/blt.html
 
+The start screen offers **v1.3.0** and the [previous web edition](blt-2026-11-29.html). The latter is the exact site snapshot from 29 November 2026 (`0aab596` in the BLT repository), including updates since the archived v1.2.0 release.
+
+## Working with a language folder
+
+Start at **Use BLT on the web** to work immediately, or **Use BLT offline** to open the illustrated download guide. Save `BLT-standalone.html` anywhere and open it directly from that location, including Downloads. The editor and the captioned getting-started video are both included in the HTML. The downloaded copy opens directly at the three tasks: **Annotation**, **Dictionary**, and **Corpus search**.
+
+To build a dictionary or start a corpus search, choose a language folder, check the project and recording counts, then start. You can also choose individual JSONs. To resume a saved dictionary, open its `.bltdict` file directly. Browsers that support directory handles can remember the selected folder for this copy of the HTML. Clear **Remember this folder for next time** to forget it.
+
+### Optional native launcher
+
+Place the extracted **BLT.app** (macOS) or **BLT.exe** (Windows x64) inside the folder containing the language’s projects. Open it to launch BLT in your default browser. The launcher reads the folder and its subfolders on startup. It serves the embedded HTML and selected recordings on this computer only. Close the BLT tabs when finished.
+
+Choose **Create a dictionary** or **Start a corpus search** and confirm the detected folder. WAVs are matched by recorded filename, including per-speaker tracks. If no name was saved for single-track audio, BLT tries the JSON basename, also recognising `name_project.json` and `name_tokens.json`. Ambiguous or missing audio can be attached manually. Duplicate session IDs are reported and only the newest readable copy is used.
+
+The current macOS preview has not been Developer ID signed or notarized. If macOS blocks it, the HTML version can be opened directly in Chrome.
+
+To build the macOS universal and Windows x64 packages with Go 1.25+ and Python 3, run `python3 tools/build_standalone.py dist`. For a local build, use `go build -o BLT standalone.go` (choose an output path outside the repository on case-insensitive filesystems). The launcher accepts `-dir PATH` and `-no-browser` for command-line use.
+
 ## Features
 
 - Reads raw **WAV** audio and auto-segments it by silence detection (smoothed RMS + auto threshold + hysteresis).
@@ -43,10 +61,10 @@ name of their software and is referred to here only to describe file-format comp
 
 If you use BLT in your research, please cite the archived release:
 
-> Shimoji, Michinori. (2026). *BLT: Browser-based Lightweight Toolkit for Editing Field Data* (v1.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.20707256
+> Shimoji, Michinori. (2026). *BLT: Browser-based Lightweight Toolkit for Editing Field Data* (v1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.20707256
 
 - **Concept DOI** (always resolves to the latest version): [10.5281/zenodo.20707256](https://doi.org/10.5281/zenodo.20707256)
-- **This version (v1.2.0)**: [10.5281/zenodo.22068278](https://doi.org/10.5281/zenodo.22068278)
+- **Archived v1.2.0**: [10.5281/zenodo.22068278](https://doi.org/10.5281/zenodo.22068278)
 - Earlier versions: v1.1.0 — [10.5281/zenodo.22056173](https://doi.org/10.5281/zenodo.22056173) ·
   v1.0.2 — [10.5281/zenodo.20749188](https://doi.org/10.5281/zenodo.20749188) ·
   v1.0.1 — [10.5281/zenodo.20707257](https://doi.org/10.5281/zenodo.20707257)

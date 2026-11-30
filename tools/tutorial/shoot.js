@@ -22,7 +22,7 @@ for (const [label, p] of [['Chrome', CHROME], ['blt.html', BLT_HTML], ['WAV', WA
 }
 fs.mkdirSync(OUTDIR, { recursive: true });
 const wavB64 = fs.readFileSync(WAV).toString('base64');
-const BLT_URL = 'file://' + BLT_HTML;
+const BLT_URL = 'file://' + BLT_HTML + '#web';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {

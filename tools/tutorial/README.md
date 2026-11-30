@@ -1,5 +1,17 @@
 # BLT チュートリアル動画ジェネレータ
 
+### 入口とスタンドアロン版の案内
+
+`make_onboarding.py` は実際のウェブ版でHTMLをダウンロードし、そのHTMLを開いて辞書作成・保存・再開と横断検索を操作します。収録には一時的なデモ資料を使います。Python の Playwright、Chromium、ffmpeg が必要です。
+
+```bash
+python3 tools/tutorial/make_onboarding.py blt_tutorial.mp4 --embed
+```
+
+システムのChromeを使う場合は `--chrome /path/to/chrome` を指定できます。`--embed` は動画と英語字幕を `blt.html` に組み込みます。日本語字幕は動画自体に入っています。
+
+### 注釈操作の動画
+
 実際の `blt.html` を Chrome で自動操作し、無音＋日本語字幕のデモ動画
 （1280×720・約28秒・MP4）を生成します。UIを変更したら作り直せます。
 

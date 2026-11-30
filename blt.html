@@ -123,10 +123,10 @@ details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
 .allo-result .note{display:block}
 .allo-edit.allo-followup{border:0;padding:0;background:transparent}
 .allo-followup summary{width:fit-content;color:var(--muted);font-size:.88rem;font-weight:normal}
-#anDict .dhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-#anDict .dhw{font-family:var(--ipa);font-size:24px;font-weight:700;color:var(--accent-ink)}
+#anDict .entry-tools{margin:6px 0 12px}
+#anDict .entry-tools summary{color:var(--muted);cursor:pointer;width:fit-content}
+#anDict .entry-tools[open]>div{margin-top:7px}
 #anDict .ddef{width:100%;min-height:52px;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:14px;font-family:var(--ipa);resize:vertical;margin:4px 0 10px}
-#anDict .dglosses{font-size:12.5px;color:var(--muted);margin-bottom:8px}
 .exitem{border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin-bottom:7px}
 .exitem .exhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .exitem .exhead .rid{font-family:var(--mono);font-size:11px;color:var(--muted)}
@@ -617,6 +617,25 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
 #annoSide #cardAnnoCtl{overflow:auto}
 #annoSide #cardAnnoCtl h2{flex-wrap:wrap;gap:5px}
 </style>
+<style id="entryCardStyle">
+.dict-entry-card{
+  --headword:#1e4676;--pos-ink:#125a4b;--pos-bg:#e1f2e9;--type-ink:#70421c;--type-bg:#f7ead6;
+  background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-inline-start:5px solid var(--headword);
+  border-radius:10px;box-shadow:0 3px 12px rgba(28,53,76,.12);margin:0 0 16px;padding:clamp(15px,2.6vw,24px);
+  overflow-wrap:anywhere;text-align:start
+}
+html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--pos-bg:#183c31;--type-ink:#ffd3a0;--type-bg:#433021}
+.dict-entry-title,.dict-entry-tags{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 14px}
+.dict-entry-card .dhw{font:700 clamp(1.8rem,3vw,2.45rem)/1.2 var(--ipa);letter-spacing:normal;color:var(--headword);margin:0}
+.dict-entry-gloss{font:600 1rem/1.45 var(--ipa);color:var(--muted)}
+.dict-entry-tags{margin:14px 0 0;gap:8px}
+.dict-entry-tags>div{display:flex;align-items:baseline;flex-wrap:wrap;max-width:100%;gap:4px 8px;padding:4px 10px;border-radius:6px;font-size:14px}
+.dict-entry-tags dt{font-size:12px}.dict-entry-tags dd{font-weight:700;margin:0}
+.dict-entry-pos{color:var(--pos-ink);background:var(--pos-bg)}.dict-entry-type{color:var(--type-ink);background:var(--type-bg)}
+.dict-entry-card .entry-sense{font-size:15px;line-height:1.6;margin:14px 0 0;white-space:pre-wrap}
+.entry-sense:empty{display:none}
+.dict-examples-title{font-weight:700;color:var(--ink);margin:14px 0 8px;font-size:15px}
+</style>
 </head>
 <body>
 <header>
@@ -1023,7 +1042,7 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
       </div>
       <div id="anDictCol">
         <h2>辞書・用例</h2>
-        <div id="anDict" class="note">左の形態素を選ぶと、語義の編集と用例（音声付き）が表示されます。</div>
+        <div id="anDict" class="note">左の形態素を選ぶと、見出しと用例が表示されます。</div>
       </div>
     </div>
   </div>
@@ -5286,13 +5305,25 @@ function applyHeadChoice(e,action){
   }
 }
 
+// Also included in the standalone dictionary so its entry layout matches the editor.
+function dictionaryEntryCard(head,gloss,positions,types,definition,escape){
+  const sense=definition&&definition!==gloss?definition:'';
+  const pos=positions.map(p=>'<dd data-i18n-skip>'+escape(p)+'</dd>').join('');
+  const kind=types.map(t=>'<dd>'+escape(t)+'</dd>').join('');
+  return '<section class="dict-entry-card dhead"><div class="dict-entry-title"><h3 class="dhw" data-i18n-skip>'+escape(head)+'</h3>'
+    +(gloss?'<span class="dict-entry-gloss" data-i18n-skip>'+escape(gloss)+'</span>':'')+'</div>'
+    +'<dl class="dict-entry-tags">'+(pos?'<div class="dict-entry-pos"><dt>品詞</dt>'+pos+'</div>':'')
+    +(kind?'<div class="dict-entry-type"><dt>語種</dt>'+kind+'</div>':'')+'</dl>'
+    +'<p class="entry-sense" data-i18n-skip>'+escape(sense)+'</p></section>';
+}
 function renderDict(key,mergedFrom){
   anSel=key;
   document.querySelectorAll('#anIndex .anrow').forEach(r=>r.classList.toggle('cur',r.dataset.entry===key));
   const a=anIndexCache, e=a&&a.idx[key];
   if(!e){$('anDict').innerHTML='<div class="note">左の形態素を選んでください。</div>';return}
-  const head=e.head;
-  const types=Object.keys(e.types).map(t=>TYLABEL[t]).join('・');
+  const types=Object.keys(e.types).map(t=>TYLABEL[t]);
+  const positions=Object.keys(e.poss).sort((x,y)=>e.poss[y]-e.poss[x]);
+  const definition=corpusOn()?corpusDef(e):groupedDefinition(entryDefinitions,e,Object.keys(e.forms))??glossDefault(e);
   const vrow=(field,obj)=>{
     const pairs=Object.entries(obj).sort((x,y)=>y[1]-x[1]);
     if(!pairs.length)return '（なし）';
@@ -5301,43 +5332,32 @@ function renderDict(key,mergedFrom){
       +'<button type="button" class="v-ren" title="この値をまとめて書き換えます（別の値に合わせれば統一になります）">✎</button>'
       +'<button type="button" class="v-del" title="この値をまとめて消します（該当箇所は空欄になります）">✕</button></span>').join('');
   };
-  const glosses=vrow('gloss',e.glosses);
-  const poss=vrow('pos',e.poss);
-  let html='<div class="dhead"><span class="dhw">'+escHtml(head)+'</span>'
-    +'<span>'+escHtml(e.gloss||'グロス未入力')+'</span><span class="note">'+types+' / '+e.count+'例</span></div>'
-    +allomorphPanel(e,mergedFrom)
-    +'<div class="dglosses"><b>gloss層から:</b> '+glosses+'</div>'
-    +(Object.keys(e.poss).length?'<div class="dglosses"><b>品詞（pos層）:</b> '+poss+'</div>':'')
-    +(corpusOn()
-      ? (()=>{   // コーパスは読み取り専用。語義が食い違うときは自動でまとめず、セッションごとに並べる
-          const defs=sourceDefinitions(e);
-          return '<div class="note" style="margin:6px 0 4px"><b>語義（各セッションの辞書から・読み取り専用）</b></div>'
-            +(defs.length?defs.map(d=>'<div class="note" style="margin-bottom:3px"><span class="rid">'+escHtml(d.n)+'</span> '+escHtml(d.v)+'</div>').join('')
-                         :'<div class="note" style="margin-bottom:4px">（各セッションに語義の記入はありません）</div>')
-            +(new Set(defs.map(d=>d.v)).size>1?'<div class="note" style="color:var(--warn)">※ セッション間で語義が異なります（自動では統合しません）</div>':'');
-        })()
-      : '<div style="display:flex;align-items:baseline;gap:8px"><label class="note">語義（辞書用・自由に編集可）</label>'
-        +'<button type="button" id="anDefReset" class="rowbtn" title="この欄をgloss層の値で上書きします">↺ glossから取り込み直す</button>'
-        +'<span class="note" style="margin-left:auto;color:var(--done)">※ここの編集は gloss層には反映されません（辞書だけに保存）</span></div>'
-        +'<textarea class="ddef" id="anDef" placeholder="この形態素の語義・説明を記入（既定は gloss層から取り込み）">'+escHtml(groupedDefinition(entryDefinitions,e,Object.keys(e.forms))??glossDefault(e))+'</textarea>')
-    +legacyDefinitionNote(e)
-    +(dictionaryProject?'<label for="dictDefinition">辞書の代表語義</label>'
-      +'<textarea class="ddef" id="dictDefinition"></textarea><button type="button" class="rowbtn" id="dictInherit">資料の語義に戻す</button>':'')
-    +'<div class="note" style="margin-bottom:5px"><b>用例（'+e.occ.length+'）</b></div>';
+  const senseEditor=dictionaryProject
+    ? '<div><label for="dictDefinition">語義</label><textarea class="ddef" id="dictDefinition"></textarea>'
+      +'<button type="button" class="rowbtn" id="dictInherit">資料の語義に戻す</button></div>'
+    : !corpusOn()?'<div><label for="anDef">語義</label><textarea class="ddef" id="anDef">'+escHtml(definition)+'</textarea>'
+      +'<button type="button" id="anDefReset" class="rowbtn">↺ glossから取り込み直す</button></div>':'';
+  let html=dictionaryEntryCard(e.head,e.gloss,positions,types,definition,escHtml)+allomorphPanel(e,mergedFrom)
+    +'<details class="entry-tools"><summary>見出しを編集</summary>'
+    +(Object.keys(e.glosses).length?'<div><b>グロス</b> '+vrow('gloss',e.glosses)+'</div>':'')
+    +(positions.length?'<div><b>品詞</b> '+vrow('pos',e.poss)+'</div>':'')
+    +senseEditor+legacyDefinitionNote(e)+'</details>'
+    +'<div class="dict-examples-title">用例（'+e.occ.length+'）</div>';
   html+=e.occ.map(o=>exampleHtml(o.si,o.k)).join('');
   $('anDict').innerHTML=html;
   if($('alloMain'))$('alloMain').onchange=()=>applyHeadChoice(e,'group');
   if($('alloDetach'))$('alloDetach').onclick=()=>applyHeadChoice(e,'detach');
   if($('alloReset'))$('alloReset').onclick=()=>applyHeadChoice(e,'reset');
+  const updateSense=value=>{$('anDict').querySelector('.entry-sense').textContent=value===e.gloss?'':value;};
   if(dictionaryProject){
-    const input=$('dictDefinition');input.value=corpusDef(e);
+    const input=$('dictDefinition');input.value=definition;
     $('dictInherit').disabled=!Object.hasOwn(dictionaryProject.entryDefinitions,key);
-    input.oninput=()=>{dictionaryProject.entryDefinitions[key]=input.value;$('dictInherit').disabled=false;dictionaryChanged();};
-    $('dictInherit').onclick=()=>{delete dictionaryProject.entryDefinitions[key];input.value=corpusDef(e);$('dictInherit').disabled=true;dictionaryChanged();};
+    input.oninput=()=>{dictionaryProject.entryDefinitions[key]=input.value;updateSense(input.value);$('dictInherit').disabled=false;dictionaryChanged();};
+    $('dictInherit').onclick=()=>{delete dictionaryProject.entryDefinitions[key];input.value=corpusDef(e);updateSense(input.value);$('dictInherit').disabled=true;dictionaryChanged();};
   }
   if(!corpusOn()){   // 語義の編集は lexicon[head] にのみ保存（gloss層 seg.tv.gloss は不変）
-    $('anDef').addEventListener('input',()=>{entryDefinitions[key]=$('anDef').value});
-    $('anDefReset').addEventListener('click',()=>{const v=glossDefault(e);$('anDef').value=v;entryDefinitions[key]=v});
+    $('anDef').addEventListener('input',()=>{entryDefinitions[key]=$('anDef').value;updateSense(entryDefinitions[key]);});
+    $('anDefReset').addEventListener('click',()=>{const v=glossDefault(e);$('anDef').value=v;entryDefinitions[key]=v;updateSense(v);});
   }
 }
 /* ---- バリアント整理: この見出しの gloss/pos の値をまとめて書き換え・消去する ----
@@ -5937,9 +5957,10 @@ main{display:flex;gap:16px;align-items:flex-start;padding:14px 18px 50px;max-wid
 .row:hover{background:var(--accent-soft)}.row.cur{background:#fdf6e6;box-shadow:inset 3px 0 0 var(--accent)}
 .row .h{font-family:var(--ipa);font-size:15px;font-weight:600;color:var(--accent-ink)}.row .g{font-size:11.5px;color:var(--muted);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row .c{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
 .tb{font-size:10px;border-radius:4px;padding:0 5px}.tb.root{background:#e7eef0;color:#37606e}.tb.affix{background:#f1e7f0;color:#7a4f72}.tb.clitic{background:var(--accent-soft);color:var(--accent-ink)}
-.detail{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
-.dhw{font-family:var(--ipa);font-size:26px;font-weight:700;color:var(--accent-ink)}
-.ddef{font-size:15px;margin:6px 0 12px;white-space:pre-wrap}.dmeta{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.detail{min-width:0}.ex{background:#fff}
+@media(max-width:760px){main{display:grid;grid-template-columns:minmax(0,1fr);padding:12px}.col1,.col2{min-width:0}.idx{max-height:32vh}header{position:static}}
+${$('entryCardStyle').textContent}
+.dmeta{font-size:12.5px;color:var(--muted);margin-bottom:10px}
 .ex{border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-bottom:8px}
 .ex .eh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.ex .rid{font-family:var(--mono);font-size:11px;color:var(--muted)}
 .play{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:6px;padding:1px 10px;font-size:12px;cursor:pointer}.play:hover{background:var(--accent-soft)}
@@ -5977,18 +5998,14 @@ function igHtml(ri,hitK){var r=D.records[ri];if(!r)return '';var html='<div clas
   for(var k=0;k<r.morphs.length;k++){if(r.wb[k]){if(cur)html+='<div class="w">'+cur+'</div>';cur=''}
     cur+='<div class="c'+(k===hitK?' hit':'')+'"><div class="m">'+esc(r.morphs[k])+'</div><div class="gl">'+esc(r.gloss[k]||'')+'</div></div>'}
   if(cur)html+='<div class="w">'+cur+'</div>';return html+'</div>'}
+${dictionaryEntryCard.toString()}
 var sel=null;
 function renderDetail(h){sel=h;var e=null;for(var j=0;j<D.entries.length;j++)if(D.entries[j].key===h){e=D.entries[j];break}
   [].forEach.call(document.querySelectorAll('#idx .row'),function(r){r.classList.toggle('cur',r.getAttribute('data-h')===h)});
   if(!e){document.getElementById('detail').innerHTML='';return}
-  var gl=e.glosses.map(function(g){return esc(g[0])+'（'+g[1]+'）'}).join('　');
-  var html='<div class="dhw">'+esc(e.head)+' <small>'+esc(e.gloss||'グロス未入力')+'</small></div>'
-    +'<div class="dmeta">'+e.types.map(function(t){return TY[t]}).join('・')+' / '+e.count+'例'
-      +((e.poss&&e.poss.length)?' / 品詞: '+e.poss.map(function(p){return esc(p[0])+'（'+p[1]+'）'}).join('　'):(e.pos?' / 品詞: '+esc(e.pos):''))+'</div>'
+  var html=dictionaryEntryCard(e.head,e.gloss,e.poss.map(p=>p[0]),e.types.map(t=>TY[t]),e.def,esc)
     +(Object.keys(e.forms).some(f=>f!==e.head)?'<div class="dmeta"><b>異形態</b> '+Object.keys(e.forms).filter(f=>f!==e.head).map(f=>esc(f)+' ('+e.forms[f]+')').join('、')+'</div>':'')
-    +'<div class="ddef">'+esc(e.def||'')+'</div>'
-    +'<div class="dmeta"><b>gloss層:</b> '+(gl||'（なし）')+'</div>'
-    +'<div class="dmeta"><b>用例（'+e.occ.length+'）</b></div>';
+    +'<div class="dict-examples-title">用例（'+e.occ.length+'）</div>';
   html+=e.occ.map(function(o){var ri=o[0],r=D.records[ri];
     return '<div class="ex"><div class="eh">'+(r.clip?'<button class="play" onclick="play('+ri+')">▶ 再生</button>':'')
       +'<span class="rid">'+(r.sess?esc(r.sess)+' › '+esc(r.id||('#'+(ri+1))):('#'+(ri+1)))+(D.multiSpk?(' '+esc(r.spk)):'')+'</span></div>'
@@ -6004,6 +6021,7 @@ document.getElementById('idx').addEventListener('click',function(e){var r=e.targ
 ['q','ty'].forEach(function(id){document.getElementById(id).addEventListener('input',renderIdx)});
 document.getElementById('so').addEventListener('change',renderIdx);
 renderIdx();
+if(D.entries.length)renderDetail(D.entries[0].key);
 <\/script></body></html>`;
 }
 $('dlDict').addEventListener('click',async()=>{
@@ -6103,7 +6121,7 @@ $('dlDict').addEventListener('click',async()=>{
 '検索結果から注釈へジャンプ':{t:'Jump from a result to its annotation',b:'Results are listed as <b>KWIC (with surrounding context)</b>. Click a row’s link to <b>jump to that segment (back in the Annotate tab)</b>.<br>· Combine multiple conditions with <b>AND / OR</b>, and choose the <b>result unit (segment / morpheme)</b>.'},
 '📊 分析・辞書タブ：集計':{t:'📊 Analyze / Lexicon tab: statistics',b:'Now the <b>Analyze / Lexicon tab</b>. The <b>statistics</b> show counts of segments, words, morphemes, distinct morphemes and more at a glance.'},
 '形態素リスト（頻度・種類・品詞）':{t:'Morpheme list (frequency / type / POS)',b:'A <b>list of all morphemes</b> used. Sort by <b>frequency, alphabet, type (root → affix → clitic) or part of speech</b>, and filter by morpheme or gloss.'},
-'辞書・用例＋ZIP書き出し':{t:'Dictionary, examples + ZIP export',b:'Select a morpheme on the left to see <b>sense editing</b> and <b>examples with audio</b> (the first morpheme is open now).<br>Use <b>“Download dictionary as HTML + audio (ZIP)”</b> at the top right to export a dictionary with example audio.'},
+'辞書・用例＋ZIP書き出し':{t:'Dictionary, examples + ZIP export',b:'Select a morpheme on the left to see its <b>dictionary entry</b> and <b>examples with audio</b> (the first morpheme is open now).<br>Use <b>“Download dictionary as HTML + audio (ZIP)”</b> at the top right to export a dictionary with example audio.'},
 '引用情報（DOI）':{t:'Citation (DOI)',b:'BLT has a DOI. If you use it in your research, please cite it using the reference in this CITE box.'},
 'フィードバック歓迎':{t:'Feedback welcome',b:'Share suggestions or issues via this button. You can reopen this tour anytime from “🧭 Guided tour” at the top right.'}
   };
@@ -6134,7 +6152,7 @@ $('dlDict').addEventListener('click',async()=>{
     {sel:'#srchResults', title:'検索結果から注釈へジャンプ', body:'結果は<b>KWIC（前後文脈付き）</b>で並びます。行のリンクを押すと<b>その区間へ（注釈タブに戻って）ジャンプ</b>します。<br>・複数条件を <b>AND／OR</b> で組み合わせ、<b>結果の単位（区間／形態素）</b>も選べます。', place:'top', needsAudio:true, tab:'search'},
     {sel:'#anStats', title:'📊 分析・辞書タブ：集計', body:'ここからは<b>分析・辞書タブ</b>。まず<b>集計</b>で、区間数・語数・形態素数・異なる形態素数などが一目でわかります。', place:'bottom', needsAudio:true, tab:'analysis'},
     {sel:'#anIndexCol', title:'形態素リスト（頻度・種類・品詞）', body:'使われた<b>形態素の一覧</b>です。<b>頻度順・字順・種類順（語根→接辞→接語）・品詞順</b>で並べ替え、形態素・グロスで絞り込めます。', place:'right', needsAudio:true, tab:'analysis'},
-    {sel:'#anDictCol', title:'辞書・用例＋ZIP書き出し', body:'左で形態素を選ぶと、<b>語義の編集</b>と<b>音声付きの用例</b>が出ます（いま先頭の形態素を開きました）。<br>右上の「<b>辞書をHTML＋音声でダウンロード（ZIP）</b>」で、用例音声つきの辞書を書き出せます。', place:'left', needsAudio:true, tab:'analysis', fill:'demoDict'},
+    {sel:'#anDictCol', title:'辞書・用例＋ZIP書き出し', body:'左で形態素を選ぶと、<b>見出し</b>と<b>音声付きの用例</b>が出ます（いま先頭の形態素を開きました）。<br>右上の「<b>辞書をHTML＋音声でダウンロード（ZIP）</b>」で、用例音声つきの辞書を書き出せます。', place:'left', needsAudio:true, tab:'analysis', fill:'demoDict'},
     {sel:'.bcite', title:'引用情報（DOI）', body:'BLTには DOI が付いています。研究で使ったら、このCITE欄の文献情報で引用してください。', place:'bottom', tab:'anno'},
     {sel:'#fbOpen', title:'フィードバック歓迎', body:'改善点・気づいた点はこのボタンからお寄せください。このツアーは右上の「🧭 使い方ツアー」でいつでも見られます。', place:'left'}
   ];
@@ -6544,6 +6562,7 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "見出しを編集":"Edit entry","品詞":"Part of speech","語種":"Morpheme type","グロス":"Gloss","語義":"Definition",
     "異形態の設定を編集":"Edit allomorph settings","辞書ファイルには未保存":"Not yet saved to the dictionary file","プロジェクトファイルには未保存":"Not yet saved to the project file",
     "この形を別見出しに戻す":"Separate this form","異形態":"Allomorphs","異形態として別見出しに編入する":"Move to another headword as an allomorph","主見出しの設定":"Headword settings","主見出し":"Headword",
     "編入元":"Current headword","編入先の主見出し":"Destination headword","選択してください":"Select…","このグロスの手動指定を解除":"Reset manual groups for this gloss",
@@ -6557,7 +6576,6 @@ $('dlDict').addEventListener('click',async()=>{
     "辞書を閉じる":"Close dictionary",
     "保存した書き起こし（.json）を追加し、資料ごとにWAVを添付します。編集用ファイルには注釈・代表語義・添付した録音が入ります。":"Add saved transcripts (.json) and attach their WAV files. The editable file includes annotations, dictionary definitions and attached recordings.",
     "形態素の分割には各資料の設定を使います。":"Morphemes are segmented using the settings of each source.",
-    "辞書の代表語義":"Dictionary definition",
     "資料の語義に戻す":"Use source definitions",
     "辞書プロジェクトの未保存の変更を破棄しますか？":"Discard unsaved dictionary project changes?",
     "辞書プロジェクトの形式または内容を確認してください。":"Check the format and contents of the dictionary project file.",
@@ -6680,7 +6698,6 @@ $('dlDict').addEventListener('click',async()=>{
     "既定に戻す":"Reset to default",
     "レコードを作ると、ここに連続表示されます。":"Once you create records, they appear here in sequence.",
     "morphをどの層から分割するか（表層と基底形が異なる場合のみ）":"Which layer to split morphemes from (only when surface and underlying forms differ)",
-    "左の形態素を選ぶと、語義の編集と用例（音声付き）が表示されます。":"Select a morpheme on the left to edit its sense and see examples (with audio).",
     "条件を入力して「検索」を押してください。":"Enter conditions and press “Search.”",
     "取りこぼし表示":"Show missed","話者：":"Speaker:","文脈表示：":"Context:","クリックでそのレコードへ":"Click to go to that record","表示レイヤー":"Display layer",
     // 集計ラベル（分析・辞書タブ）
@@ -6778,7 +6795,7 @@ $('dlDict').addEventListener('click',async()=>{
     "種類順（語根→接辞→接語）":"By type (root → affix → clitic)",
     "集計":"Summary","形態素リスト":"Morpheme list","辞書・用例":"Lexicon · examples",
     "まず「注釈」タブで音声・注釈を読み込んでください。":"Load audio and annotations in the “Annotate” tab first.",
-    "左の形態素を選ぶと、語義の編集と用例（音声付き）が表示されます。":"Select a morpheme on the left to edit its sense and see examples (with audio).",
+    "左の形態素を選ぶと、見出しと用例が表示されます。":"Select a morpheme on the left to see its entry and examples.",
     "語義（辞書用・自由に編集可）":"Sense (for the lexicon; freely editable)",
     "左の見出しを選んでください。":"Select an entry on the left.","左の形態素を選んでください。":"Select a morpheme on the left.",
     "↺ glossから取り込み直す":"↺ Re-import from gloss",

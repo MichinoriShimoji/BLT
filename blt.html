@@ -12,10 +12,8 @@ function bltEntryPage(){
 }
 document.documentElement.dataset.entry=bltEntryPage();
 </script>
-<script>/* 保存した外観を初回描画前に反映。未設定ならHTMLの初期値を使う。 */
-try{const skin=localStorage.getItem('blt_skin');
-if(skin==='rock')document.documentElement.removeAttribute('data-skin');
-if(skin==='tech'||skin==='mono')document.documentElement.dataset.skin=skin;
+<script>/* 保存した見た目を描画前に反映（既定＝テック調。ロック調を選んでいた人だけ属性を外す） */
+try{if(localStorage.getItem('blt_skin')==='rock')document.documentElement.removeAttribute('data-skin');
 if(localStorage.getItem('blt_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BLT — Browser-based Lightweight Toolkit for Editing Field Data</title>
@@ -103,17 +101,7 @@ path[data-word]:hover{fill:url(#logoChromeHot)}
 .detbtn:hover{border-color:var(--accent);background:var(--accent-soft)}
 details[open] > .detbtn{background:var(--accent);border-color:var(--accent);color:#fff}
 details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
-#tabbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-left:auto}
-.skin-picker{display:inline-flex;align-items:center;flex:none;gap:2px;white-space:nowrap;color:#e6e8ec;font:12px var(--ui)}
-.skin-picker>span{margin-inline-end:4px}
-.skin-picker label{position:relative;display:inline-flex;cursor:pointer}
-.skin-picker input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.skin-picker label>span{display:inline-flex;align-items:center;gap:4px;min-height:29px;padding:2px 6px;border:1px solid transparent;border-radius:3px}
-.skin-picker i{font:700 15px/1 var(--mono)}
-.skin-picker input:hover+span{border-color:currentColor}
-.skin-picker input:checked+span{color:#171717;background:#eee;border-color:currentColor;font-weight:700}
-.skin-picker input:focus-visible+span{outline:2px solid #eee;outline-offset:2px}
-@media(forced-colors:active){.skin-picker input:checked+span{border:2px solid Highlight}}
+#tabbar{display:flex;gap:4px;align-items:center;margin-left:auto}
 #tabbar .tab{font-size:13px;font-weight:600;padding:5px 16px;border:1px solid var(--steel);border-radius:8px;background:var(--steel-dark);color:#b8bec8;cursor:pointer;transition:background .12s,color .12s}
 #tabbar .tab:hover{color:#fff;border-color:#e2404d}
 #tabbar .tab.cur{background:linear-gradient(180deg,#d21b2a,#8e0d17);border-color:#e2404d;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
@@ -344,10 +332,8 @@ code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-size:1
 .ctxempty{color:#c4ccc8;font-size:11px}
 .ctxbreak{color:var(--accent);font-weight:700;margin:0 2px}
 .spkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:13px;padding:2px 5px 2px 9px;font-size:12px;background:var(--surface);cursor:pointer}
-.spkchip,.ctxrec{--speaker-ink:var(--speaker-base)}
-.spkchip .dot{width:9px;height:9px;border-radius:50%;background:var(--speaker-ink)}
-.ctxrec[data-speaker]{border-bottom:2px solid var(--speaker-ink)}
-.spkchip.active{border-color:var(--speaker-ink);border-width:2px;font-weight:600;padding:1px 4px 1px 8px}
+.spkchip .dot{width:9px;height:9px;border-radius:50%}
+.spkchip.active{border-width:2px;font-weight:600;padding:1px 4px 1px 8px}
 .spkchip .x{border:none;background:none;color:var(--muted);font-size:11px;padding:0 2px;cursor:pointer}
 .spkchip .x:hover{color:var(--warn)}
 #missCount{font-size:11.5px;color:var(--muted);font-weight:600}
@@ -406,7 +392,6 @@ code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-size:1
   box-shadow:inset 0 3px 0 var(--accent)}
 .wstab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wstab .dot{color:var(--warn);font-size:10px;line-height:1}
-.session-unsaved{color:var(--warn)}
 .wstab .x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:4px;line-height:1}
 .wstab .x:hover{color:#fff;background:var(--danger)}
 #wsAdd{border:1px dashed var(--line);background:none;color:var(--accent);cursor:pointer;font-size:12.5px;font-weight:600;
@@ -475,8 +460,6 @@ td.numtime{text-align:center;white-space:nowrap;min-width:60px}
 .numtime .rtime:focus{color:var(--ink)}
 /* text と trans を縦に並べる列 */
 td.ttcell{min-width:220px}
-.tt-tier,.ilg-words{display:contents}
-.tt-label{display:none}
 .ttline{cursor:text;padding:2px 3px;border-radius:3px;min-height:18px;font-family:var(--ipa);font-size:17px;font-weight:600;color:var(--ink)}
 .ttline.ttrans{font-family:inherit;font-size:14.5px;font-weight:500;color:#3b424d;margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}
 tr.selrow td{background:#fdf6e6}
@@ -494,11 +477,6 @@ tr.glossrow td{background:#f6faf8;padding:6px 8px}
 .ilg-lbl div{height:26px;line-height:26px;font-size:9.5px;color:var(--muted);letter-spacing:.04em}
 .ilg-word{display:flex;gap:3px;padding:0 8px 0 0;border-right:1px dotted var(--line)}
 .ilg-word:last-child{border-right:none}
-/* The table must not take its minimum width from a whole imported morpheme sequence.
-   Short words still wrap in groups; an oversized group scrolls beside the tier labels. */
-html:not([data-skin="mono"]) .ilg-words{display:flex;flex:1 1 0;min-width:0;container-type:inline-size;flex-wrap:wrap;gap:12px}
-html:not([data-skin="mono"]) .ilg-word{max-width:100%;overflow-x:auto}
-html:not([data-skin="mono"]) .ilg-col{flex:none}
 .ilg-col{display:flex;flex-direction:column;gap:2px}
 .ilg-m{height:26px;line-height:26px;font-family:var(--ipa);font-size:16.5px;font-weight:600;color:var(--ink);padding:0 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ilg-g,.ilg-p{min-width:36px;height:24px;line-height:22px;border:1px dashed var(--line);border-radius:4px;padding:0 4px;font-size:14.5px;font-weight:600;cursor:text;white-space:nowrap}
@@ -694,8 +672,8 @@ html[data-skin="tech"] #tutBtn{background:transparent;border:1px solid var(--acc
 html[data-skin="tech"] #tutBtn:hover{background:rgba(10,125,85,.18);color:#fff}
 html[data-skin="tech"] #tourBtn{background:transparent;border:1px solid #6b7484;color:#cbd3dd;border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:500}
 html[data-skin="tech"] #tourBtn:hover{background:#1e242c;color:#fff;border-color:var(--accent)}
-html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
-html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover{border-color:var(--accent);color:#fff}
+html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle,html[data-skin="tech"] #skinBtn{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
+html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover,html[data-skin="tech"] #skinBtn:hover{border-color:var(--accent);color:#fff}
 /* ロゴ＝プロンプト付きの等幅テキスト（クロームのSVGは隠す） */
 html[data-skin="tech"] #brand .logo svg,html[data-skin="tech"] #brandHero .bh-logo svg{display:none}
 .tlogo{display:none}
@@ -779,142 +757,11 @@ html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--
 .entry-sense:empty{display:none}
 .dict-examples-title{font-weight:700;color:var(--ink);margin:14px 0 8px;font-size:15px}
 </style>
-<style id="monoSkinStyle">
-.mono-wordmark{display:none}
-/* Keep ordinary controls neutral. Reserve the review ink for items needing attention. */
-html[data-skin="mono"]{
-  color-scheme:light;background:var(--bg);--review-ink:#a84419;
-  --bg:#fff;--surface:#fff;--ink:#202020;--muted:#575757;--line:#ccc;
-  --accent:#474747;--accent-soft:#ededed;--accent-ink:var(--ink);--sel:#d6d6d6;
-  --warn:var(--ink);--danger:var(--ink);--done:var(--muted);--steel:var(--line);--steel-dark:var(--surface);
-  --radius:3px;--radius-sm:3px;--shadow:none;--shadow-lg:none;accent-color:var(--accent)
-}
-html[data-skin="mono"][data-theme="dark"]{
-  color-scheme:dark;--review-ink:#f39469;--bg:#181818;--surface:#222;--ink:#f2f2f2;--muted:#bdbdbd;--line:#555;
-  --accent:#666;--accent-soft:#303030;--sel:#454545
-}
-html[data-skin="mono"] :is(header,#wsBar,#cardBrand,#brandInfo,#brandHero .bh-logo,#brandHero .bh-info,#logoTip){
-  background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none
-}
-html[data-skin="mono"] :is(header,#wsBar){border-bottom-width:1px}
-html[data-skin="mono"] :is(#brandInfo,#logoTip){border-width:1px;border-radius:var(--radius)}
-html[data-skin="mono"] #brand .logo{border:0;padding:0}
-html[data-skin="mono"] .mono-wordmark{display:inline;font:600 1.15rem/1.25 var(--ui);color:var(--ink)}
-html[data-skin="mono"] #brand .logo svg,html[data-skin="mono"] #brandHero .bh-logo,html[data-skin="mono"] .decor-icon{display:none}
-html[data-skin="mono"] #cardBrand{padding-block:12px 18px;margin-bottom:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
-html[data-skin="mono"] #brandHero .bh-info{border:0;padding:0}
-html[data-skin="mono"] #brandHero .bname{font:600 1rem/1.5 var(--ui)}
-html[data-skin="mono"] #brandHero .bcite{padding:0}
-html[data-skin="mono"] :is(#brandInfo,#brandHero) :is(.bname,.ini,.btag,.bcredit,.bcite,.lab,a),
-html[data-skin="mono"] #logoTip :is(.l1,.l2){
-  color:var(--ink);background:none;border:0;filter:none;transform:none;text-shadow:none;-webkit-text-fill-color:currentColor
-}
-html[data-skin="mono"] :is(#brandInfo,#brandHero) .ini{font:inherit}
-html[data-skin="mono"] :is(#brandInfo,#brandHero) a{text-decoration:underline}
-html[data-skin="mono"] .steplabel{min-width:0;height:auto;padding:0;background:transparent;color:var(--muted);font:inherit}
-html[data-skin="mono"] :is(header .lbl,.app-version,.skin-picker){color:var(--muted)}
-html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#brandHero .bh-tut,.btn-play){
-  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:none;text-shadow:none
-}
-html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#brandHero .bh-tut,.btn-play):enabled:hover{
-  background:var(--accent-soft);border-color:var(--ink)
-}
-html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,#entryPages .download-link,.btn-big){
-  background:var(--ink);color:var(--surface);border:1px solid var(--ink);border-radius:var(--radius-sm);box-shadow:none
-}
-html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,.btn-big):enabled:hover,
-html[data-skin="mono"] #entryPages .download-link:hover{background:var(--muted);color:var(--surface)}
-html[data-skin="mono"] #tabbar button.tab{border-color:transparent;border-radius:0;background:var(--surface);color:var(--ink)}
-html[data-skin="mono"] #tabbar button.tab.cur{background:var(--surface);color:var(--ink);border:1px solid transparent;border-bottom:2px solid currentColor}
-html[data-skin="mono"] #tabbar button.tab:hover{background:var(--accent-soft);color:var(--ink)}
-html[data-skin="mono"] .btn-play.btn-del{border-style:dashed}
-html[data-skin="mono"] :is(#cardFile,#entryPages section){border:0}
-html[data-skin="mono"] :is(#entryPages .entry-choice,.start-group){
-  --start-color:var(--ink);--start-tint:var(--surface);border:0;border-top:1px solid var(--line);
-  border-radius:0;padding-inline:0
-}
-html[data-skin="mono"] :is(#cardSymHelp,#paletteCard,.dict-entry-card){border-width:1px;box-shadow:none}
-html[data-skin="mono"] .dict-entry-card{
-  --headword:var(--ink);--pos-ink:var(--ink);--pos-bg:var(--accent-soft);--type-ink:var(--ink);--type-bg:var(--surface)
-}
-html[data-skin="mono"] .dict-entry-tags>div{border:1px solid var(--line);border-radius:var(--radius-sm)}
-html[data-skin="mono"] .dict-entry-tags>.dict-entry-type{border-style:dashed}
-html[data-skin="mono"] :is(.spkchip.active,.ctxrec.cur,.anrow.cur){outline:2px solid var(--ink);outline-offset:-2px;background:var(--accent-soft)}
-html[data-skin="mono"] tr.selrow>td{background:var(--accent-soft)}
-html[data-skin="mono"] tr.selrow>td:first-child{box-shadow:inset 3px 0 var(--ink)}
-html[data-skin="mono"] .skin-picker input:checked+span{color:var(--surface);background:var(--ink)}
-html[data-skin="mono"] .skin-picker input:focus-visible+span{outline-color:var(--ink)}
-html[data-skin="mono"] :is(#wsAdd,#palToggle,#palKeys,.pgroup button .kb,.ctxempty,#brandInfo .sep,#brandHero .sep){color:var(--muted)}
-html[data-skin="mono"] #paletteCard.keymode #palKeys{color:var(--surface);background:var(--ink)}
-html[data-skin="mono"] :is(#anDict,.anrow .mh,#corpusSessions){overflow-wrap:anywhere}
-html[data-skin="mono"] #anCols select{max-width:100%}
-html[data-skin="mono"] .ctxrec{white-space:normal;overflow-wrap:anywhere}
-html[data-skin="mono"] .exig .w{max-width:100%;flex-wrap:wrap}
-html[data-skin="mono"] .exig .c{min-width:0;max-width:100%}
-html[data-skin="mono"][data-entry="work"]:has(#tabAnno:not(.hidden)){
-  scroll-padding-top:var(--anno-pinned-top,0px);scroll-padding-bottom:var(--anno-palette-height,0px)
-}
-/* Keep tier labels beside their values, even when an imported utterance contains one long sequence of morphemes. */
-html[data-skin="mono"] #cardTable{container-type:inline-size;--tier-label:4.5rem;--tier-gap:8px}
-html[data-skin="mono"] #cardTable table{--id-col:minmax(0,1fr);--meta-cols:4rem 3rem var(--id-col);display:block}
-html[data-skin="mono"] #cardTable table:has(.tt-head){--id-col:minmax(5rem,8rem)}
-html[data-skin="mono"] #cardTable table:has(.spk-head){--meta-cols:4rem 3rem var(--id-col) 3.5rem}
-html[data-skin="mono"] #cardTable :is(thead,tbody){display:block}
-html[data-skin="mono"] #cardTable tr{display:grid;grid-template-columns:var(--meta-cols)}
-html[data-skin="mono"] #cardTable table:has(.tt-head) tr{grid-template-columns:var(--meta-cols) minmax(0,1fr)}
-html[data-skin="mono"] #cardTable :is(th,td){min-width:0;overflow-wrap:anywhere}
-html[data-skin="mono"] #cardTable tr.glossrow td:first-child{display:none}
-html[data-skin="mono"] #cardTable :is(tr.glossrow td:last-child,tr:not([data-i]) td.note){grid-column:1/-1}
-html[data-skin="mono"] #cardTable table:has(.tt-head) tr.glossrow td:last-child{grid-column:-2/-1}
-html[data-skin="mono"] #cardTable :is(.tt-tier,.tline,.ilg){
-  display:grid;grid-template-columns:var(--tier-label) minmax(0,1fr);column-gap:var(--tier-gap);align-items:baseline
-}
-html[data-skin="mono"] #cardTable :is(.tt-label,.tlbl,.ilg-lbl>div){
-  display:block;min-width:0;text-align:start;font:500 11px/1.4 var(--ui);color:var(--muted)
-}
-html[data-skin="mono"] #cardTable :is(.ttline,.tval,.ilg-m,.ilg-g:not(.ro)){font-size:14px;font-weight:500}
-html[data-skin="mono"] #cardTable .ttline{min-width:0;line-height:1.5;padding:1px 4px}
-html[data-skin="mono"] #cardTable .tt-tier+.tt-tier{border-top:1px dashed var(--line);margin-top:2px}
-html[data-skin="mono"] #cardTable .ttrans{border:0;margin:0;color:var(--muted)}
-html[data-skin="mono"] #cardTable .ilg{align-items:start}
-html[data-skin="mono"] #cardTable .ilg-words{display:flex;align-items:start;gap:12px;min-width:0;overflow-x:auto}
-html[data-skin="mono"] #cardTable .ilg-word{flex:none}
-html[data-skin="mono"] #cardTable :is(.ilg-lbl,.ilg-col){gap:2px}
-html[data-skin="mono"] #cardTable :is(.ilg-lbl>div,.ilg-m,.ilg-g){height:24px;line-height:22px}
-html[data-skin="mono"] #cardTable .ilg-lbl>div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-@media(max-width:1039px){html[data-skin="mono"] #tableCol{width:100%}}
-@container (max-width:40rem){
-  html[data-skin="mono"] #cardTable table:has(.tt-head){--id-col:minmax(0,1fr)}
-  html[data-skin="mono"] #cardTable table:has(.tt-head) tr{grid-template-columns:var(--meta-cols)}
-  html[data-skin="mono"] #cardTable .tt-head{display:none}
-  html[data-skin="mono"] #cardTable .ttcell,
-  html[data-skin="mono"] #cardTable table:has(.tt-head) tr.glossrow td:last-child{grid-column:1/-1}
-}
-html[data-skin="mono"] .kwic-panel{--igt-gloss:var(--muted);--igt-hit:var(--sel);--igt-hit-ink:var(--ink)}
-html[data-skin="mono"] :is(.kwic-k mark,.exig .c.hit .m){color:var(--ink);background:var(--sel);text-decoration:underline}
-html[data-skin="mono"] .kwic-align .igt-form td.matched{box-shadow:inset 0 2px var(--ink)}
-html[data-skin="mono"] #missNote{color:var(--ink);background:var(--accent-soft);border:1px dashed var(--ink)}
-html[data-skin="mono"] .fab-feedback{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
-html[data-skin="mono"] .fab-feedback:hover{background:var(--accent-soft)}
-html[data-skin="mono"] :focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-html[data-skin="mono"] :where(header,#entryPages,#cardBrand,#cardFile,#cardSeg,#cardAnnoCtl,#cardTable,#cardSymHelp,#cardExport,
-  #tabSearch,#anIndex,.exitem,.tybadge,.steplabel,#paletteCard,#entryVideo,#helpModal,#resumeMsg,#fbOverlay,.tour-mark,.tour-pop,
-  button,select,input){filter:grayscale(1)}
-html[data-skin="mono"] :is(.wstab .dot,#dictDirty,#alloUnsaved,.needs-review){color:var(--review-ink)}
-html[data-skin="mono"] #missCtl.hot{background:var(--surface);border-color:var(--line);border-style:solid}
-html[data-skin="mono"] #missCtl.hot #missCount{color:var(--review-ink)}
-html[data-skin="mono"] #missCtl button.hot{background:var(--surface);border-color:var(--line);color:var(--ink)}
-html[data-skin="mono"] #missCtl button:enabled:hover{background:var(--accent-soft);border-color:var(--ink)}
-html[data-skin="mono"] :is(.eaf-mapping th,.folder-source pre){color:var(--ink);background:var(--surface)}
-html[data-skin="mono"] dialog::backdrop{background:rgb(0 0 0 / 55%)}
-html[data-skin="mono"] :is(.spkchip,.ctxrec){--speaker-ink:var(--speaker-light)}
-html[data-skin="mono"][data-theme="dark"] :is(.spkchip,.ctxrec){--speaker-ink:var(--speaker-dark)}
-</style>
 </head>
 <body>
 <header>
   <div id="brand">
-    <span class="logo" role="img" aria-label="BLT"><span class="mono-wordmark" aria-hidden="true">BLT</span><svg viewBox="-8 0 288 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <span class="logo" role="img" aria-label="BLT"><svg viewBox="-8 0 288 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs><linearGradient id="logoChrome" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#ffffff"/><stop offset=".28" stop-color="#cdd6e4"/>
         <stop offset=".47" stop-color="#7e8aa0"/><stop offset=".50" stop-color="#171a22"/>
@@ -959,13 +806,8 @@ html[data-skin="mono"][data-theme="dark"] :is(.spkchip,.ctxrec){--speaker-ink:va
     <button type="button" class="tab" data-tab="analysis">分析・辞書</button>
     <button type="button" id="entryLink">利用方法</button>
     <button type="button" id="tutBtn" data-tutorial>▶ チュートリアル動画</button>
-    <button type="button" id="tourBtn" title="BLTの使い方を順に案内します"><span class="decor-icon" aria-hidden="true">🧭 </span>使い方ツアー</button>
-    <div id="skinPicker" class="skin-picker" role="radiogroup" aria-labelledby="skinLabel">
-      <span id="skinLabel">外観</span>
-      <label><input type="radio" name="blt-skin" value="rock"><span><i aria-hidden="true">♫</i>Rock</span></label>
-      <label><input type="radio" name="blt-skin" value="tech"><span><i aria-hidden="true">›_</i>Tech</span></label>
-      <label><input type="radio" name="blt-skin" value="mono"><span><i aria-hidden="true">✎</i>Chalk</span></label>
-    </div>
+    <button type="button" id="tourBtn" title="BLTの使い方を順に案内します">🧭 使い方ツアー</button>
+    <button type="button" id="skinBtn" data-i18n-skip title="見た目を切り替えます（ロック調／テック調）"></button>
     <button type="button" id="themeBtn" title="ライト／ダークの切替" aria-label="テーマ切替">☾</button>
     <button type="button" id="langToggle" data-i18n-skip title="Switch language / 言語切替">English</button>
   </div>
@@ -1410,7 +1252,7 @@ html[data-skin="mono"][data-theme="dark"] :is(.spkchip,.ctxrec){--speaker-ink:va
   <input type="file" id="languageFolderInput" webkitdirectory multiple hidden>
   <output class="note" id="folderStatus" role="status"></output>
   <label id="folderMode" hidden><input type="checkbox" id="useLanguageFolder"> 次回もこのフォルダを使う</label>
-  <details id="folderIssues" hidden><summary class="needs-review">読み込みの詳細</summary><pre id="folderIssueList"></pre></details>
+  <details id="folderIssues" hidden><summary>読み込みの詳細</summary><pre id="folderIssueList"></pre></details>
   <div class="folder-actions folder-footer">
     <button type="button" id="beginFolderTask" class="primary" hidden></button>
     <button type="button" id="pickTaskFiles">JSONを個別に選ぶ</button>
@@ -1422,7 +1264,7 @@ html[data-skin="mono"][data-theme="dark"] :is(.spkchip,.ctxrec){--speaker-ink:va
 
 <audio id="player" hidden></audio>
 
-<button type="button" id="fbOpen" class="fab-feedback" title="フィードバックを送る"><span class="decor-icon" aria-hidden="true">💬 </span>フィードバック</button>
+<button type="button" id="fbOpen" class="fab-feedback" title="フィードバックを送る">💬 フィードバック</button>
 <div id="fbOverlay" class="fb-overlay" hidden>
   <div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
     <button type="button" class="fb-close" id="fbClose" aria-label="閉じる">×</button>
@@ -1498,19 +1340,7 @@ function trackOf(spk){return tracks.find(t=>t.spk===spk)||null}
 let viewSpeaker='';
 let speakers=['A'], activeSpk='A';   // 話者リストと、新規レコードの話者
 const SPK_COLORS=['#3d4550','#b4540f','#2e9e8a','#8a4fb0','#a8852a','#318a5a','#b02e6a'];
-const MONO_SPEAKERS=['#252525','#696969','#454545','#5b5b5b'];
-const darkSpeakerInks=MONO_SPEAKERS.map(inverseGray);
-const MONO_DASHES=[[],[7,3],[2,3],[7,3,2,3]];
-function monoSkin(){return document.documentElement.dataset.skin==='mono'}
-function spkColor(id){
-  const colors=monoSkin()?(document.documentElement.dataset.theme==='dark'?darkSpeakerInks:MONO_SPEAKERS):SPK_COLORS;
-  return colors[Math.max(0,speakers.indexOf(id))%colors.length];
-}
-// Let CSS switch the visible speaker marks without rebuilding the transcript or moving its scroll position.
-function speakerStyle(id){
-  const i=Math.max(0,speakers.indexOf(id)), neutral=i%MONO_SPEAKERS.length;
-  return '--speaker-base:'+SPK_COLORS[i%SPK_COLORS.length]+';--speaker-light:'+MONO_SPEAKERS[neutral]+';--speaker-dark:'+darkSpeakerInks[neutral];
-}
+function spkColor(id){const i=Math.max(0,speakers.indexOf(id));return SPK_COLORS[i%SPK_COLORS.length]}
 function ensureSpk(id){if(id&&!speakers.includes(id))speakers.push(id)}
 // 同じ話者の区間とだけ重なりを判定（別話者との重なりは許す）
 function overlapsSameSpk(t0,t1,spk,exceptIdx){
@@ -1532,10 +1362,10 @@ function renderSpkBar(){
   wrap.innerHTML=speakers.map(id=>{
     const n=segs.filter(s=>s.spk===id).length;
     const tr=multiCh?trackOf(id):null;
-    return '<span data-i18n-skip class="spkchip'+(id===activeSpk?' active':'')+'" data-spk="'+escHtml(id)
-      +'" style="'+speakerStyle(id)+'"'
+    return '<span class="spkchip'+(id===activeSpk?' active':'')+'" data-spk="'+escHtml(id)
+      +'" style="'+(id===activeSpk?'border-color:'+spkColor(id)+';':'')+'"'
       +(tr&&tr.name?' title="'+escHtml(tr.name)+'"':'')+'>'
-      +'<span class="dot"></span>'+escHtml(id)
+      +'<span class="dot" style="background:'+spkColor(id)+'"></span>'+escHtml(id)
       +'<span class="note" style="font-size:10px">'+n+'</span>'
       +(!multiCh&&speakers.length>1?'<button type="button" class="x" data-delspk="'+escHtml(id)+'" title="この話者を削除">✕</button>':'')
       +'</span>';
@@ -1725,9 +1555,9 @@ async function chooseEafTierRoles(groups){
     for(const h of (en?['EAF tier','Example annotation','BLT field']:['EAFの層','注釈の例','BLTの割り当て先']))add(head,'th',h);
     const body=table.createTBody(), selects=new Map();
     for(const tier of tiers){
-      const row=body.insertRow(),name=add(row,'th',tier.id);name.scope='row';name.dataset.i18nSkip='';
+      const row=body.insertRow();add(row,'th',tier.id).scope='row';
       const sample=tier.anns.find(a=>a.val)?.val||'';
-      const cell=row.insertCell();cell.dataset.i18nSkip='';cell.textContent=sample;cell.title=sample;
+      const cell=row.insertCell();cell.textContent=sample;cell.title=sample;
       const dest=row.insertCell(), initial=chosen.get(tier.id), summary=add(dest,'span',roles[initial]);
       const sel=document.createElement('select');dest.append(sel);
       rows.push({tier,chosen,sel,summary,initial});
@@ -1746,7 +1576,7 @@ async function chooseEafTierRoles(groups){
     checks.push(()=>[...selects.values()].some(sel=>sel.value==='main'));
   }
   const footer=document.createElement('footer');form.append(footer);
-  const status=add(footer,'span','');status.className='needs-review';status.setAttribute('aria-live','polite');
+  const status=add(footer,'span','');status.setAttribute('aria-live','polite');
   const cancel=add(footer,'button',en?'Cancel':'キャンセル');cancel.type='button';cancel.onclick=()=>dlg.close('cancel');
   const ok=add(footer,'button',en?'Import':'取り込む');ok.type='submit';ok.value='import';
   function validate(){
@@ -2734,10 +2564,8 @@ const wave=$('wave'), ovw=$('ovw');
 function fitCanvas(c){
   const dpr=window.devicePixelRatio||1;
   const w=c.clientWidth,h=c.clientHeight;
-  const pixelWidth=Math.round(w*dpr),pixelHeight=Math.round(h*dpr);
-  if(c.width!==pixelWidth)c.width=pixelWidth;
-  if(c.height!==pixelHeight)c.height=pixelHeight;
-  const g=c.getContext('2d');g.setTransform(w?pixelWidth/w:1,0,0,h?pixelHeight/h:1,0,0);
+  if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   return [g,w,h];
 }
 const tx=t=>(t-view.t0)/(view.t1-view.t0)*wave.clientWidth;
@@ -2771,72 +2599,25 @@ function drawMiniWave(g,w,h,t0,t1,color,source=env){
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 function laneH(){return speakers.length>1?17:BAND_H}
 function bandH(){return laneH()*speakers.length}
-const classicWaveInk={
-  paper:'#ffffff',ruler:'#eef2f0',rule:'#d3dad6',
-  lane:'#dde2ea',grid:'#e7ece9',multiGrid:'#eef1f0',
-  multiLane:'#d8ded9',ticks:'#8da39b',rulerText:'#5e6c67',
-  wave:'#828891',channelText:'#324c47',overview:'#aab2bf',
-  cursor:'#39424d',playhead:'#b4540f',edge:'#d99a14',
-  selectedBand:'#f5b942',selectedText:'#5d4203',pendingText:'#9a6b07',
-  shade:'#28322e',selection:'#f5b942'
-};
-const lightWaveInk={
-  paper:'#ffffff',ruler:'#f3f3f3',rule:'#cccccc',
-  lane:'#dedede',grid:'#e9e9e9',multiGrid:'#eeeeee',
-  multiLane:'#d8d8d8',ticks:'#707070',rulerText:'#505050',
-  wave:'#6a6a6a',channelText:'#333333',overview:'#929292',
-  cursor:'#303030',playhead:'#191919',edge:'#202020',
-  selectedBand:'#393939',selectedText:'#ffffff',pendingText:'#333333',
-  shade:'#383838',selection:'#777777'
-};
-// Invert each neutral ink once for the dark canvas, including the per-speaker inks.
-function inverseGray(hex){
-  return '#'+(255-parseInt(hex.slice(1,3),16)).toString(16).padStart(2,'0').repeat(3);
-}
-const darkWaveInk=Object.fromEntries(Object.entries(lightWaveInk).map(([key,color])=>[key,inverseGray(color)]));
-
-function wavePalette(){
-  if(!monoSkin())return classicWaveInk;
-  return document.documentElement.dataset.theme==='dark'?darkWaveInk:lightWaveInk;
-}
-function drawReviewStrips(g,width,start,end,y){
-  if(!monoSkin()||!$('chkMissed').checked||!missed.length||end<=start)return;
-  const scale=width/(end-start);
-  g.fillStyle=getComputedStyle(wave).getPropertyValue('--review-ink').trim();
-  for(const m of missed){
-    if(m.t1<=start||m.t0>=end)continue;
-    const x=Math.max(0,(m.t0-start)*scale);
-    g.fillRect(x,y,Math.max(2,(Math.min(end,m.t1)-start)*scale-x),4);
-  }
-}
-function drawSegmentEdges(g,x0,x1,top,bottom,spk,selected,col,ink){
-  g.save();
-  g.strokeStyle=selected?ink.edge:col;
-  g.lineWidth=selected?2:1;
-  if(monoSkin()&&!selected)g.setLineDash(MONO_DASHES[Math.max(0,speakers.indexOf(spk))%MONO_DASHES.length]);
-  g.beginPath();g.moveTo(x0+.5,top);g.lineTo(x0+.5,bottom);g.moveTo(x1-.5,top);g.lineTo(x1-.5,bottom);g.stroke();
-  g.restore();
-}
 function draw(){
   const [g,w,h]=fitCanvas(wave);
   if(!env)return;
-  const ink=wavePalette();
-  if(multiCh)return drawMulti(g,w,h,ink);
+  if(multiCh)return drawMulti(g,w,h);
   const LH=laneH(), BH=bandH();
   const wy0=RULER_H, wy1=h-BH, cy=(wy0+wy1)/2;
   const span=view.t1-view.t0;
   // 背景（目盛り帯・波形・話者レーン）
-  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
-  g.fillStyle=ink.ruler;g.fillRect(0,0,w,RULER_H);g.fillRect(0,wy1,w,BH);
-  g.strokeStyle=ink.rule;g.beginPath();g.moveTo(0,wy0+.5);g.lineTo(w,wy0+.5);g.moveTo(0,wy1+.5);g.lineTo(w,wy1+.5);g.stroke();
+  g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+  g.fillStyle='#eef2f0';g.fillRect(0,0,w,RULER_H);g.fillRect(0,wy1,w,BH);
+  g.strokeStyle='#d3dad6';g.beginPath();g.moveTo(0,wy0+.5);g.lineTo(w,wy0+.5);g.moveTo(0,wy1+.5);g.lineTo(w,wy1+.5);g.stroke();
   // 話者レーンの区切り線とラベル
   const laneY=id=>wy1+speakers.indexOf(id)*LH;
   if(speakers.length>1){
     g.font=MONO;
     speakers.forEach((id,li)=>{
       const y=wy1+li*LH;
-      if(li>0){g.strokeStyle=ink.lane;g.beginPath();g.moveTo(0,y+.5);g.lineTo(w,y+.5);g.stroke()}
-      g.fillStyle=id===activeSpk?spkColor(id):ink.ticks;
+      if(li>0){g.strokeStyle='#dde2ea';g.beginPath();g.moveTo(0,y+.5);g.lineTo(w,y+.5);g.stroke()}
+      g.fillStyle=id===activeSpk?spkColor(id):'#8da39b';
       g.fillText(id,3,y+LH/2+3);
     });
   }
@@ -2845,9 +2626,9 @@ function draw(){
   g.font=MONO;
   for(let t=Math.ceil(view.t0/step-1e-9)*step;t<=view.t1+1e-9;t+=step){
     const x=Math.round(tx(t))+.5;
-    g.strokeStyle=ink.grid;g.beginPath();g.moveTo(x,wy0);g.lineTo(x,wy1);g.stroke();
-    g.strokeStyle=ink.ticks;g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
-    g.fillStyle=ink.rulerText;g.fillText(fmtTick(t,step),x+4,RULER_H-7);
+    g.strokeStyle='#e7ece9';g.beginPath();g.moveTo(x,wy0);g.lineTo(x,wy1);g.stroke();
+    g.strokeStyle='#8da39b';g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
+    g.fillStyle='#5e6c67';g.fillText(fmtTick(t,step),x+4,RULER_H-7);
   }
   const stacked=env.channels?.length && env.channelView!=='mix';
   const lanes=stacked?(env.channelView==null?env.channels:[env.channels[env.channelView]]):[env];
@@ -2855,13 +2636,13 @@ function draw(){
   lanes.forEach((lane,index)=>{
     const y=wy0+index*height;
     g.save();g.translate(0,y);
-    g.fillStyle=ink.lane;g.fillRect(0,height/2,w,1);
+    g.fillStyle='#dde2ea';g.fillRect(0,height/2,w,1);
     if(index)g.fillRect(0,0,w,1);
-    drawMiniWave(g,w,height,view.t0,view.t1,ink.wave,lane);
-    if(stacked){g.fillStyle=ink.channelText;g.fillText('Ch '+(env.channelView==null?index+1:Number(env.channelView)+1),4,13);}
+    drawMiniWave(g,w,height,view.t0,view.t1,'#828891',lane);
+    if(stacked){g.fillStyle='#324c47';g.fillText('Ch '+(env.channelView==null?index+1:Number(env.channelView)+1),4,13);}
     if(Date.now()<thrShowUntil){
       const dy=Math.pow(10,(+$('thrDb').value)/20)*height*.45;
-      g.strokeStyle=ink.playhead;g.setLineDash([5,4]);g.beginPath();
+      g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
       for(const offset of [-dy,dy]){g.moveTo(0,height/2+offset);g.lineTo(w,height/2+offset);}
       g.stroke();
     }
@@ -2872,29 +2653,30 @@ function draw(){
   segs.forEach((s,i)=>{
     if(s.t1<view.t0||s.t0>view.t1)return;
     const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=spkColor(s.spk);
-    g.fillStyle=seld?hexA(ink.selection,.20):hexA(col,.07);
+    g.fillStyle=seld?'rgba(245,185,66,.20)':hexA(col,.07);
     g.fillRect(x0,wy0,x1-x0,wy1-wy0);
-    drawSegmentEdges(g,x0,x1,wy0,h,s.spk,seld,col,ink);
+    g.strokeStyle=seld?'#d99a14':col;g.lineWidth=seld?2:1;
+    g.beginPath();g.moveTo(x0+.5,wy0);g.lineTo(x0+.5,h);g.moveTo(x1-.5,wy0);g.lineTo(x1-.5,h);g.stroke();g.lineWidth=1;
     // 話者レーンのブロック＋番号・ID
     const ly=laneY(s.spk);
-    g.fillStyle=seld?ink.selectedBand:col;
+    g.fillStyle=seld?'#f5b942':col;
     g.fillRect(x0+1,ly+2,Math.max(2,x1-x0-2),LH-4);
     if(x1-x0>22){
       g.save();g.beginPath();g.rect(x0+1,ly,x1-x0-2,LH);g.clip();
-      g.fillStyle=seld?ink.selectedText:ink.paper;
+      g.fillStyle=seld?'#5d4203':'#fff';
       const label=(x1-x0>80&&s.id)?(i+1)+'  '+s.id:String(i+1);
       g.fillText(label,x0+6,ly+LH/2+3);
       g.restore();
     }
     if(seld){
       [[x0],[x1]].forEach(([x])=>{
-        g.fillStyle=ink.edge;g.fillRect(x-4,cy-11,8,22);
-        g.strokeStyle=ink.paper;g.strokeRect(x-3.5,cy-10.5,7,21);
+        g.fillStyle='#d99a14';g.fillRect(x-4,cy-11,8,22);
+        g.strokeStyle='#fff';g.strokeRect(x-3.5,cy-10.5,7,21);
       });
     }
   });
   // 取りこぼし候補（区間に入っていない有音）を強い赤で表示
-  if(!monoSkin()&&$('chkMissed').checked){
+  if($('chkMissed').checked){
     missed.forEach(m=>{
       if(m.t1<view.t0||m.t0>view.t1)return;
       const x0=tx(m.t0), wMis=Math.max(2,tx(m.t1)-x0);
@@ -2904,7 +2686,7 @@ function draw(){
       g.fillRect(x0,wy0+1,wMis,5);
       g.fillRect(x0+1,wy1+2,Math.max(2,wMis-2),BH-4);   // 話者レーン全体に赤ブロック（どの話者にも未割当）
       if(wMis>18){
-        g.fillStyle=ink.paper;
+        g.fillStyle='#fff';
         g.fillText('！',x0+5,wy1+BH/2+3);
       }
     });
@@ -2920,60 +2702,57 @@ function draw(){
   if(rub){
     const a=Math.min(rub.t0,rub.t1),b=Math.max(rub.t0,rub.t1);
     const x0=tx(a),x1=tx(b);
-    g.fillStyle=hexA(ink.selection,.25);g.fillRect(x0,wy0,x1-x0,wy1-wy0);
-    g.strokeStyle=ink.edge;g.setLineDash(drag?[]:[6,4]);
+    g.fillStyle='rgba(245,185,66,.25)';g.fillRect(x0,wy0,x1-x0,wy1-wy0);
+    g.strokeStyle='#d99a14';g.setLineDash(drag?[]:[6,4]);
     g.strokeRect(x0+.5,wy0+.5,Math.max(1,x1-x0),wy1-wy0-1);
     g.setLineDash([]);
-    g.fillStyle=ink.pendingText;
+    g.fillStyle='#9a6b07';
     g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,wy0+16);
     if(!drag){
       g.fillText('Enterで確定 ／ Escで取消',x0+6,wy0+32);
-      g.fillStyle=ink.edge;
+      g.fillStyle='#d99a14';
       g.fillRect(x0-4,cy-11,8,22);g.fillRect(x1-4,cy-11,8,22);
-      g.strokeStyle=ink.paper;g.strokeRect(x0-3.5,cy-10.5,7,21);g.strokeRect(x1-3.5,cy-10.5,7,21);
+      g.strokeStyle='#fff';g.strokeRect(x0-3.5,cy-10.5,7,21);g.strokeRect(x1-3.5,cy-10.5,7,21);
     }
   }
   // 再生カーソル
   if(cursorT!=null&&cursorT>=view.t0&&cursorT<=view.t1){
     const x=Math.round(tx(cursorT))+.5;
-    g.strokeStyle=ink.cursor;g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
-    g.fillStyle=ink.cursor;
+    g.strokeStyle='#39424d';g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
+    g.fillStyle='#39424d';
     g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
   }
-  drawPlayhead(g,h,ink);
-  drawReviewStrips(g,w,view.t0,view.t1,RULER_H+1);
+  drawPlayhead(g,h);
 }
-function drawPlayhead(g,h,ink){
+function drawPlayhead(g,h){
   const p=(typeof actAudio!=='undefined'&&actAudio)?actAudio:$('player');
   if(p.paused||p.currentTime<view.t0||p.currentTime>view.t1)return;
   const x=tx(p.currentTime);
-  g.strokeStyle=ink.playhead;g.lineWidth=2;
+  g.strokeStyle='#b4540f';g.lineWidth=2;
   g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();g.lineWidth=1;
 }
 function drawOvw(){
   const [g,w,h]=fitCanvas(ovw);
   if(!env)return;
-  const ink=wavePalette();
-  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
-  drawMiniWave(g,w,h-8,0,env.dur,ink.overview);
+  g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+  drawMiniWave(g,w,h-8,0,env.dur,'#aab2bf');
   // 区間マーカー（話者色）
   segs.forEach((s,i)=>{
-    g.fillStyle=i===sel?ink.edge:hexA(spkColor(s.spk),.65);
+    g.fillStyle=i===sel?'#d99a14':hexA(spkColor(s.spk),.65);
     g.fillRect(s.t0/env.dur*w,h-7,Math.max(1.5,(s.t1-s.t0)/env.dur*w),6);
   });
   // 取りこぼしマーカー（上端の赤）
-  if(!monoSkin()&&$('chkMissed').checked){
+  if($('chkMissed').checked){
     g.fillStyle='#d92626';
     missed.forEach(m=>g.fillRect(m.t0/env.dur*w,1,Math.max(2,(m.t1-m.t0)/env.dur*w),5));
   }
   // 表示範囲外を減光し、表示範囲を枠で示す
   const vx0=view.t0/env.dur*w, vx1=view.t1/env.dur*w;
-  g.fillStyle=hexA(ink.shade,.13);
+  g.fillStyle='rgba(40,50,46,.13)';
   g.fillRect(0,0,vx0,h);g.fillRect(vx1,0,w-vx1,h);
-  g.strokeStyle=ink.edge;g.lineWidth=2;
+  g.strokeStyle='#d99a14';g.lineWidth=2;
   g.strokeRect(vx0+1,1,Math.max(4,vx1-vx0-2),h-2);
   g.lineWidth=1;
-  drawReviewStrips(g,w,0,env.dur,1);
 }
 
 /* ---------- マルチチャンネル：話者ごとの波形を縦に積んで描画 ---------- */
@@ -3003,31 +2782,31 @@ function applyWaveHeight(){
     wave.style.height='';
   }
 }
-function drawMulti(g,w,h,ink){
+function drawMulti(g,w,h){
   const N=Math.max(1,speakers.length), top=RULER_H, TH=(h-top)/N, span=view.t1-view.t0;
   // 背景・ルーラー
-  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
-  g.fillStyle=ink.ruler;g.fillRect(0,0,w,RULER_H);
-  g.strokeStyle=ink.rule;g.beginPath();g.moveTo(0,top+.5);g.lineTo(w,top+.5);g.stroke();
+  g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  g.fillStyle='#eef2f0';g.fillRect(0,0,w,RULER_H);
+  g.strokeStyle='#d3dad6';g.beginPath();g.moveTo(0,top+.5);g.lineTo(w,top+.5);g.stroke();
   // 時間目盛り＋縦グリッド（全高）
   const step=niceStep(span/Math.max(2,w/90));
   g.font=MONO;
   for(let t=Math.ceil(view.t0/step-1e-9)*step;t<=view.t1+1e-9;t+=step){
     const x=Math.round(tx(t))+.5;
-    g.strokeStyle=ink.multiGrid;g.beginPath();g.moveTo(x,top);g.lineTo(x,h);g.stroke();
-    g.strokeStyle=ink.ticks;g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
-    g.fillStyle=ink.rulerText;g.fillText(fmtTick(t,step),x+4,RULER_H-7);
+    g.strokeStyle='#eef1f0';g.beginPath();g.moveTo(x,top);g.lineTo(x,h);g.stroke();
+    g.strokeStyle='#8da39b';g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
+    g.fillStyle='#5e6c67';g.fillText(fmtTick(t,step),x+4,RULER_H-7);
   }
   // 各話者バンド
   speakers.forEach((spk,si)=>{
     const y0=top+si*TH, y1=y0+TH, cy=(y0+y1)/2, amp=TH/2*0.82;
     const tr=trackOf(spk), e=tr?tr.env:null, col=spkColor(spk), act=spk===activeSpk;
     if(act){g.fillStyle=hexA(col,.05);g.fillRect(0,y0,w,TH)}
-    if(si>0){g.strokeStyle=ink.multiLane;g.beginPath();g.moveTo(0,y0+.5);g.lineTo(w,y0+.5);g.stroke()}
-    g.strokeStyle=ink.grid;g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
+    if(si>0){g.strokeStyle='#d8ded9';g.beginPath();g.moveTo(0,y0+.5);g.lineTo(w,y0+.5);g.stroke()}
+    g.strokeStyle='#e7ece9';g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
     // 波形（その話者のenv）
     if(e){
-      g.fillStyle=act||monoSkin()?col:'#9aa3ab';
+      g.fillStyle=act?col:'#9aa3ab';
       for(let x=0;x<w;x++){
         const f0=Math.floor((view.t0+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((view.t0+span*(x+1)/w)*FR));
         if(f0>=e.mn.length)break;
@@ -3044,7 +2823,7 @@ function drawMulti(g,w,h,ink){
     // しきい値線（スライダー操作直後・アクティブ話者のみ）
     if(act&&Date.now()<thrShowUntil){
       const thr=Math.pow(10,(+$('thrDb').value)/20);
-      g.strokeStyle=ink.playhead;g.setLineDash([5,4]);g.beginPath();
+      g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
       g.moveTo(0,cy-thr*amp);g.lineTo(w,cy-thr*amp);g.moveTo(0,cy+thr*amp);g.lineTo(w,cy+thr*amp);
       g.stroke();g.setLineDash([]);
     }
@@ -3052,18 +2831,19 @@ function drawMulti(g,w,h,ink){
     segs.forEach((s,i)=>{
       if(s.spk!==spk||s.t1<view.t0||s.t0>view.t1)return;
       const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel;
-      g.fillStyle=seld?hexA(ink.selection,.22):hexA(col,.12);
+      g.fillStyle=seld?'rgba(245,185,66,.22)':hexA(col,.12);
       g.fillRect(x0,y0+1,x1-x0,TH-2);
-      drawSegmentEdges(g,x0,x1,y0,y1,spk,seld,col,ink);
+      g.strokeStyle=seld?'#d99a14':col;g.lineWidth=seld?2:1;
+      g.beginPath();g.moveTo(x0+.5,y0);g.lineTo(x0+.5,y1);g.moveTo(x1-.5,y0);g.lineTo(x1-.5,y1);g.stroke();g.lineWidth=1;
       if(x1-x0>16){
-        g.fillStyle=seld?ink.pendingText:col;
+        g.fillStyle=seld?'#9a6b07':col;
         g.fillText((x1-x0>80&&s.id)?(i+1)+'  '+s.id:String(i+1),x0+4,y1-5);
       }
-      if(seld){[[x0],[x1]].forEach(([x])=>{g.fillStyle=ink.edge;g.fillRect(x-4,cy-11,8,22);g.strokeStyle=ink.paper;g.strokeRect(x-3.5,cy-10.5,7,21)})}
+      if(seld){[[x0],[x1]].forEach(([x])=>{g.fillStyle='#d99a14';g.fillRect(x-4,cy-11,8,22);g.strokeStyle='#fff';g.strokeRect(x-3.5,cy-10.5,7,21)})}
     });
   });
   // 取りこぼし候補（合成env基準・全話者横断の上端赤帯）
-  if(!monoSkin()&&$('chkMissed').checked){
+  if($('chkMissed').checked){
     missed.forEach(m=>{
       if(m.t1<view.t0||m.t0>view.t1)return;
       const x0=tx(m.t0), wMis=Math.max(2,tx(m.t1)-x0);
@@ -3081,24 +2861,23 @@ function drawMulti(g,w,h,ink){
   const rub=(drag&&drag.mode==='create')?{t0:drag.ta,t1:drag.tb}:pend;
   if(rub){
     const a=Math.min(rub.t0,rub.t1),b=Math.max(rub.t0,rub.t1), x0=tx(a),x1=tx(b);
-    g.fillStyle=hexA(ink.selection,.25);g.fillRect(x0,ay0,x1-x0,TH);
-    g.strokeStyle=ink.edge;g.setLineDash(drag?[]:[6,4]);
+    g.fillStyle='rgba(245,185,66,.25)';g.fillRect(x0,ay0,x1-x0,TH);
+    g.strokeStyle='#d99a14';g.setLineDash(drag?[]:[6,4]);
     g.strokeRect(x0+.5,ay0+.5,Math.max(1,x1-x0),TH-1);g.setLineDash([]);
-    g.fillStyle=ink.pendingText;g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,ay0+14);
+    g.fillStyle='#9a6b07';g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,ay0+14);
     if(!drag){
       g.fillText('Enterで確定 ／ Escで取消',x0+6,ay0+28);
-      g.fillStyle=ink.edge;g.fillRect(x0-4,acy-11,8,22);g.fillRect(x1-4,acy-11,8,22);
-      g.strokeStyle=ink.paper;g.strokeRect(x0-3.5,acy-10.5,7,21);g.strokeRect(x1-3.5,acy-10.5,7,21);
+      g.fillStyle='#d99a14';g.fillRect(x0-4,acy-11,8,22);g.fillRect(x1-4,acy-11,8,22);
+      g.strokeStyle='#fff';g.strokeRect(x0-3.5,acy-10.5,7,21);g.strokeRect(x1-3.5,acy-10.5,7,21);
     }
   }
   // 再生カーソル（全高）
   if(cursorT!=null&&cursorT>=view.t0&&cursorT<=view.t1){
     const x=Math.round(tx(cursorT))+.5;
-    g.strokeStyle=ink.cursor;g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
-    g.fillStyle=ink.cursor;g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
+    g.strokeStyle='#39424d';g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
+    g.fillStyle='#39424d';g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
   }
-  drawPlayhead(g,h,ink);
-  drawReviewStrips(g,w,view.t0,view.t1,RULER_H+1);
+  drawPlayhead(g,h);
 }
 // ポインタY→話者バンド（multiモード）
 function bandAtY(y){
@@ -3304,13 +3083,13 @@ function zoomCenter(f){
 }
 // 波形カードのsticky位置をヘッダーの高さに追従させる
 function syncStickyTop(){
-  const headerHeight=document.querySelector('header').offsetHeight;
-  const bar=$('wsBar'), waveCol=$('waveCol');
-  bar.style.top=headerHeight+'px';
-  const waveTop=headerHeight+bar.offsetHeight+4;
-  waveCol.style.top=waveTop+'px';
-  $('annoSide').style.top=(waveTop+waveCol.offsetHeight+6)+'px';
-  document.documentElement.style.setProperty('--anno-pinned-top',(waveTop+waveCol.offsetHeight)+'px');
+  const hh=document.querySelector('header').offsetHeight;
+  const bar=$('wsBar'); let bh=0;
+  if(bar){bar.style.top=hh+'px'; bh=bar.offsetHeight;}   // タブ列はヘッダー直下に貼り付く
+  $('waveCol').style.top=(hh+bh+4)+'px';
+  // 左サイドバー（パネル4操作部）は、上部固定の波形のすぐ下に貼り付ける
+  const side=$('annoSide');
+  if(side)side.style.top=(hh+bh+$('waveCol').offsetHeight+10)+'px';
 }
 syncStickyTop();
 window.addEventListener('resize',()=>{syncStickyTop();if(env){draw();drawOvw()}});
@@ -3929,9 +3708,10 @@ function renderContext(){
   const bdrViz=hasBdr();   // 文境界コーディング中は文末で区切って表示
   box.innerHTML=segs.map((s,i)=>{
     const v=layerValueOf(s,ctxLayer);
+    const col=speakers.length>1?spkColor(s.spk):'';
     const disp=v?escHtml(v):'<span class="ctxempty">·'+(i+1)+'</span>';
-    let html='<span data-i18n-skip class="ctxrec'+(i===sel?' cur':'')+'" data-i="'+i+'" title="#'+(i+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'"'
-      +(speakers.length>1?' data-speaker style="'+speakerStyle(s.spk)+'"':'')+'>'+disp+'</span>';
+    let html='<span class="ctxrec'+(i===sel?' cur':'')+'" data-i="'+i+'" title="#'+(i+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'"'
+      +(col?' style="border-bottom:2px solid '+col+'"':'')+'>'+disp+'</span>';
     // 文末（最後の形態素が EOS、または単独文の BOS でピリオド終わり）で区切りを入れる
     if(bdrViz){
       const bc=(s.tv||{}).bdr||[]; const ms=flatMorphs(s);
@@ -3973,7 +3753,7 @@ function subrowOn(){
 function glossRowHtml(s,i){
   const tv=s.tv||{};
   let inner='';
-  const tline=t=>'<div class="tline"><span class="tlbl" data-i18n-skip>'+escHtml(t.name)+'</span>'
+  const tline=t=>'<div class="tline"><span class="tlbl">'+escHtml(t.name)+'</span>'
     +'<div class="tval" contenteditable="true" data-t="'+escHtml(t.name)+'">'+escHtml(tv[t.name]||'')+'</div></div>';
   // morphの分割元になっている層はグリッドの上に表示（全レイヤー表示時のみ）
   const srcTier=morphSrc!=='text'?segTiers().find(t=>t.name===morphSrc):null;
@@ -3989,13 +3769,13 @@ function glossRowHtml(s,i){
     let k=0;
     const cols=words.map(ws=>'<div class="ilg-word">'+ws.map(m=>{
       const mi=k++;
-      return '<div class="ilg-col"><div class="ilg-m" data-i18n-skip>'+escHtml(dispMorph(m))+'</div>'
+      return '<div class="ilg-col"><div class="ilg-m">'+escHtml(dispMorph(m))+'</div>'
         +mts.map(t=>{const ro=(t.name==='bdr'||t.name==='wbdr');
           return '<div class="ilg-g'+(ro?' ro':'')+'"'+(ro?'':' contenteditable="true"')+' data-f="'+escHtml(t.name)+'" data-mi="'+mi+'" title="'+escHtml(t.name)+(ro?'（自動コーディング）':'')+'">'+escHtml(((tv[t.name])||[])[mi]||'')+'</div>';}).join('')
         +'</div>';
     }).join('')+'</div>').join('');
-    inner+='<div class="ilg"><div class="ilg-lbl" data-i18n-skip><div>morph</div>'+mts.map(t=>'<div title="'+escHtml(t.name)+'">'+escHtml(t.name)+'</div>').join('')+'</div>'
-      +(k?'<div class="ilg-words">'+cols+'</div>':'<span class="note">'+escHtml(morphSrc==='text'?'text':morphSrc)+' を入力すると形態素に分割されます（- ＝ ＋ が区切り）</span>')
+    inner+='<div class="ilg"><div class="ilg-lbl"><div>morph</div>'+mts.map(t=>'<div>'+escHtml(t.name)+'</div>').join('')+'</div>'
+      +(k?cols:'<span class="note">'+escHtml(morphSrc==='text'?'text':morphSrc)+' を入力すると形態素に分割されます（- ＝ ＋ が区切り）</span>')
       +'</div>';
   }
   // 区間系の層（抽出時は該当層だけ）
@@ -4040,8 +3820,8 @@ function renderTable(){
   page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(indices.length/PAGE)-1)));
   const v=visCols(), start=page*PAGE;
   $('tbHead').innerHTML='<tr><th>#</th><th></th><th>ID</th>'
-    +(v.spk?'<th class="spk-head">spk</th>':'')
-    +((v.text||v.trans)?'<th class="tt-head">'+escHtml(mainTextName)+' / trans</th>':'')
+    +(v.spk?'<th>spk</th>':'')
+    +((v.text||v.trans)?'<th>'+escHtml(mainTextName)+' / trans</th>':'')
     +'</tr>';
   tb.innerHTML=indices.slice(start,start+PAGE).map(i=>{
     const s=segs[i];
@@ -4056,8 +3836,8 @@ function renderTable(){
       +'<td contenteditable="true" data-k="id">'+escHtml(s.id)+'</td>'
       +(v.spk?'<td contenteditable="true" data-k="spk" title="話者ID">'+escHtml(s.spk||'')+'</td>':'')
       +((v.text||v.trans)?'<td class="ttcell">'
-        +(v.text?'<div class="tt-tier"><span class="tt-label" data-i18n-skip>'+escHtml(mainTextName)+'</span><div class="ttline" contenteditable="true" data-k="text" title="'+escHtml(mainTextName)+'">'+escHtml(s.text)+'</div></div>':'')
-        +(v.trans?'<div class="tt-tier"><span class="tt-label" data-i18n-skip>trans</span><div class="ttline ttrans" contenteditable="true" data-k="note" title="trans（訳）">'+escHtml(s.note)+'</div></div>':'')
+        +(v.text?'<div class="ttline" contenteditable="true" data-k="text" title="'+escHtml(mainTextName)+'">'+escHtml(s.text)+'</div>':'')
+        +(v.trans?'<div class="ttline ttrans" contenteditable="true" data-k="note" title="trans（訳）">'+escHtml(s.note)+'</div>':'')
        +'</td>':'')
       +'</tr>';
     if(subrowOn())h+=glossRowHtml(s,i);
@@ -4085,15 +3865,11 @@ $('viewSpeaker').addEventListener('change',()=>{
   renderTable();afterSelChange(false);
 });
 $('viewLayer').addEventListener('change',()=>{viewLayer=$('viewLayer').value;renderTable()});
-function annotationPinnedBottom(){
-  if(monoSkin())return parseFloat(document.documentElement.style.getPropertyValue('--anno-pinned-top'))||0;
-  return Math.max(0,$('waveCol').getBoundingClientRect().bottom);
-}
 function rowIntoView(i){
   const tr=$('tb').querySelector('tr[data-i="'+i+'"]:not(.glossrow)');
   if(!tr)return;
   // 上部固定の波形パネルの下端を求め、レコード行がその下に来るようにスクロール（隠れ防止）
-  const stickyBottom=annotationPinnedBottom();
+  const wc=$('waveCol'); const stickyBottom=wc?Math.max(0,wc.getBoundingClientRect().bottom):0;
   const r=tr.getBoundingClientRect(), margin=14;
   const bottom=window.innerHeight-margin-palH();   // IPAパレット表示中はその上端までを可視域とする
   if(r.top<stickyBottom+margin) window.scrollBy(0, r.top-stickyBottom-margin);
@@ -4430,7 +4206,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   const c=comboOf(e);
-  const warn=t=>{const el=$('palKeyPop');if(el&&el.style.display!=='none')el.innerHTML='<div class="fx">'+palKeyPopSym(palKeyWaitFor)+'<span class="warn2 needs-review">'+t+'</span></div>';};
+  const warn=t=>{const el=$('palKeyPop');if(el&&el.style.display!=='none')el.innerHTML='<div class="fx">'+palKeyPopSym(palKeyWaitFor)+'<span class="warn2">'+t+'</span></div>';};
   if(!c){warn('修飾キー（⌃⌥ など）と一緒に押してください');return}
   if(IS_MAC&&/^Alt\+/.test(c)){   // ⌥単独は macOS 側が先に処理してしまう（⌥Z→Ω など）
     warn('⌥ だけは macOS が先に使ってしまいます。⌃⌥（Ctrl＋Option）などにしてください');
@@ -4539,17 +4315,11 @@ let palHideTimer=null;
 function reservePalSpace(){
   const h=$('paletteCard').classList.contains('show')?$('paletteCard').offsetHeight:0;
   document.body.style.paddingBottom=(h+14)+'px';
-  document.documentElement.style.setProperty('--anno-palette-height',h+'px');
   const fb=$('fbOpen'); if(fb)fb.style.bottom=(h?h+10:18)+'px';
 }
 function palH(){const pc=$('paletteCard');return pc&&pc.classList.contains('show')?pc.offsetHeight:0}
 reservePalSpace();
 window.addEventListener('resize',reservePalSpace);
-if(window.ResizeObserver){
-  const headerObserver=new ResizeObserver(syncStickyTop);
-  headerObserver.observe(document.querySelector('header'));headerObserver.observe($('wsBar'));
-  new ResizeObserver(reservePalSpace).observe($('paletteCard'));
-}
 // IPAパレットの最小化（下に格納）状態。↑↓ボタンで切替、設定は保持
 /* プロジェクト（.json）に保存されたパレット構成を復元する。
    再開時は「もう記号は決まっている」状態なので、パレットは畳んで置いておく（↑開くでいつでも出せる） */
@@ -4605,7 +4375,8 @@ document.addEventListener('focusin',e=>{
     setTimeout(()=>{
       if(performance.now()-lastPointerT>=400)try{
         const r=cell.getBoundingClientRect();
-        const top=annotationPinnedBottom()+8;
+        const wc=$('waveCol');
+        const top=(wc?Math.max(0,wc.getBoundingClientRect().bottom):0)+8;
         const bottom=window.innerHeight-palH()-10;
         if(r.bottom>bottom)window.scrollBy(0,r.bottom-bottom);
         else if(r.top<top)window.scrollBy(0,r.top-top);
@@ -4818,18 +4589,17 @@ function palWaveWindow(){
 function drawPalWave(){
   const c=$('palWave'); if(!c||!c.clientWidth)return;
   const [g,w,h]=fitCanvas(c);
-  const ink=wavePalette();
-  g.fillStyle=ink.paper; g.fillRect(0,0,w,h);
+  g.fillStyle='#fff'; g.fillRect(0,0,w,h);
   const win=palWaveWindow();
-  if(!win){g.fillStyle=ink.rulerText;g.font=MONO;g.fillText('（区間を選ぶと波形が出ます）',8,h/2+3);return;}
+  if(!win){g.fillStyle='#aab2bf';g.font=MONO;g.fillText('（区間を選ぶと波形が出ます）',8,h/2+3);return;}
   const {s,a,b,e}=win, span=Math.max(1e-3,b-a), cy=h/2, amp=h/2*0.86, col=spkColor(s.spk);
   const T2X=t=>(t-a)/span*w;
   // 区間範囲を薄く塗る＋境界線
   g.fillStyle=hexA(col,.10); g.fillRect(T2X(s.t0),0,Math.max(1,T2X(s.t1)-T2X(s.t0)),h);
   g.strokeStyle=col; g.beginPath(); g.moveTo(T2X(s.t0)+.5,0); g.lineTo(T2X(s.t0)+.5,h); g.moveTo(T2X(s.t1)-.5,0); g.lineTo(T2X(s.t1)-.5,h); g.stroke();
-  g.strokeStyle=ink.grid; g.beginPath(); g.moveTo(0,cy+.5); g.lineTo(w,cy+.5); g.stroke();
+  g.strokeStyle='#e7ece9'; g.beginPath(); g.moveTo(0,cy+.5); g.lineTo(w,cy+.5); g.stroke();
   // 波形
-  g.fillStyle=monoSkin()?ink.wave:'#5a6b7a';
+  g.fillStyle='#5a6b7a';
   for(let x=0;x<w;x++){
     const f0=Math.floor((a+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((a+span*(x+1)/w)*FR));
     if(f0>=e.mn.length)break;
@@ -4840,11 +4610,11 @@ function drawPalWave(){
   }
   // スクラブ選択
   if(palSel){const x0=T2X(Math.min(palSel.a,palSel.b)), x1=T2X(Math.max(palSel.a,palSel.b));
-    g.fillStyle=hexA(ink.selection,.30); g.fillRect(x0,0,Math.max(1,x1-x0),h);
-    g.strokeStyle=ink.edge; g.strokeRect(x0+.5,.5,Math.max(1,x1-x0),h-1);}
+    g.fillStyle='rgba(245,185,66,.30)'; g.fillRect(x0,0,Math.max(1,x1-x0),h);
+    g.strokeStyle='#d99a14'; g.strokeRect(x0+.5,.5,Math.max(1,x1-x0),h-1);}
   // 再生ヘッド
   if(actAudio&&!actAudio.paused){const t=actAudio.currentTime; if(t>=a&&t<=b){const x=T2X(t);
-    g.strokeStyle=ink.playhead; g.lineWidth=2; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); g.lineWidth=1;}}
+    g.strokeStyle='#b4540f'; g.lineWidth=2; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); g.lineWidth=1;}}
 }
 const palX2T=cx=>{const win=palWaveWindow(); if(!win)return null; const r=$('palWave').getBoundingClientRect(); return win.a+(cx-r.left)/r.width*(win.b-win.a);};
 $('palWave').addEventListener('mousedown',e=>{
@@ -5657,8 +5427,8 @@ function renderIndex(){
     const dt=dominantType(e), gl=e.gloss||'グロス未入力';
     return '<div class="anrow'+(e.key===anSel?' cur':'')+'" data-h="'+escHtml(e.head)+'" data-entry="'+escHtml(e.key)+'">'
       +'<span class="tybadge '+dt+'">'+TYLABEL[dt]+'</span>'
-      +'<span class="mh" data-i18n-skip>'+escHtml(e.head)+(formSummary(e.forms,e.head)?' <small>〔'+escHtml(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span>'
-      +'<span class="gl"'+(e.gloss?' data-i18n-skip':'')+'>'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
+      +'<span class="mh">'+escHtml(e.head)+(formSummary(e.forms,e.head)?' <small>〔'+escHtml(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span>'
+      +'<span class="gl">'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
   }).join('')||'<div class="note" style="padding:10px">該当なし</div>';
 }
 // A manual rule applies to a dictionary head within one gloss. A token-specific
@@ -5909,7 +5679,7 @@ function exampleHtml(si,hitK){
          +'<span class="rid">#'+(si+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'</span>'
          +'<button type="button" class="explay anjump" data-si="'+si+'" style="margin-left:auto" title="注釈タブでこのレコードを開く">注釈で開く</button>')
     +'</div>'
-    +'<div class="exig" data-i18n-skip>';
+    +'<div class="exig">';
   let cur='';
   info.forEach((mi,k)=>{
     const wb=k===0||/[\s=]/.test(before[k]||'');
@@ -5918,7 +5688,7 @@ function exampleHtml(si,hitK){
   });
   if(cur)html+='<div class="w">'+cur+'</div>';
   html+='</div>';
-  if(s.note)html+='<div class="extrans" data-i18n-skip>‘'+escHtml(s.note)+'’</div>';
+  if(s.note)html+='<div class="extrans">‘'+escHtml(s.note)+'’</div>';
   html+='</div>';
   return html;
 }
@@ -5989,7 +5759,7 @@ function corpusSessionsHtml(){
       +'<span class="rid" style="min-width:150px">'+escHtml(c.name)+'</span>'
       +'<span class="note" style="min-width:150px">'+c.segs.length+'レコード'+(c.multiCh?(' / '+need+'チャンネル'):'')+'</span>'
       +'<button type="button" class="rowbtn" data-wav="'+i+'">'+(ok?'✓ 音声あり':'♪ WAVを添付')+'</button>'
-      +(c.dirty?'<button type="button" class="rowbtn" data-save="'+i+'" style="color:var(--accent);border:1px solid var(--accent);border-radius:6px" title="整理（統一・書き換え・消去）を反映した新しい .json を書き出します。元のファイルは変わりません">⬇ 修正版を保存</button><span class="note session-unsaved needs-review">● 未保存の修正あり</span>':'')
+      +(c.dirty?'<button type="button" class="rowbtn" data-save="'+i+'" style="color:var(--accent);border:1px solid var(--accent);border-radius:6px" title="整理（統一・書き換え・消去）を反映した新しい .json を書き出します。元のファイルは変わりません">⬇ 修正版を保存</button><span class="note" style="color:var(--warn)">● 未保存の修正あり</span>':'')
       +'<span class="note" style="color:'+(ok?'var(--done)':'var(--muted)')+'">'
         +(ok?escHtml(c.multiCh?Object.keys(c.tracks).map(k=>k+'='+c.tracks[k].file.name).join(' / '):c.wav.file.name)
             :(c.multiCh?('未添付（'+need+'つのWAVが必要）'):'未添付＝辞書に音声が入りません'))
@@ -6194,8 +5964,7 @@ async function readLanguageFolder(name,files,notes=[]){
 async function loadLanguageFolder(discover){
   if(dictionaryBusy)return;
   setDictionaryBusy(true);
-  const out=$('folderStatus');out.classList.remove('needs-review');out.textContent='言語フォルダを読み込み中…';
-  $('folderIssues').hidden=true;
+  const out=$('folderStatus');out.textContent='言語フォルダを読み込み中…';
   try{
     const {name,files,skipped}=await discover();
     const folder=await readLanguageFolder(name,files,skipped);
@@ -6204,13 +5973,12 @@ async function loadLanguageFolder(discover){
       languageFolder=folder;$('beginFolderTask').hidden=false;
       out.replaceChildren(name+' · '+folder.sources.length+' ',Object.assign(document.createElement('span'),{textContent:'プロジェクト'}),' / '+folder.recordings+' WAV');
     }else{
-      out.classList.add('needs-review');
       out.textContent=name+' — '+(languageFolder?'読み込めるプロジェクトがありません。現在の選択: '+languageFolder.name:'読み込めるプロジェクトがありません。');
     }
     $('folderIssues').hidden=!folder.notes.length;
     $('folderIssueList').textContent=folder.notes.join('\n');
     return ready;
-  }catch(e){out.classList.add('needs-review');out.textContent='フォルダを読み込めません: '+e.message+(languageFolder?' / '+languageFolder.name:'');}
+  }catch(e){out.textContent='フォルダを読み込めません: '+e.message+(languageFolder?' / '+languageFolder.name:'');}
   finally{setDictionaryBusy(false);}
 }
 // Store the handle, never the annotations or recordings. Use a separate key per BLT location.
@@ -6308,7 +6076,6 @@ $('resumeLanguageFolder').onclick=async()=>{
     if(version!==folderChoiceVersion)return;
     if(access==='granted'){await useFolderHandle(handle,false);return;}
   }catch{/* The saved directory may have been moved or permission withdrawn. */}
-  $('folderStatus').classList.add('needs-review');
   $('folderStatus').textContent='前回のフォルダへのアクセスが許可されていません。「言語フォルダを選ぶ」から選び直せます。';
 };
 $('useLanguageFolder').onchange=()=>{
@@ -6429,8 +6196,6 @@ function switchTab(name){
   $('tabAnalysis').classList.toggle('hidden',name!=='analysis');
   $('tabSearch').classList.toggle('hidden',name!=='search');
   if(name!=='anno'&&corpusOn()){wsCapture();corpusRecs=null;anIndexCache=null;}   // タブの最新状態で串刺しを引き直す
-  reservePalSpace();
-  if(name==='anno'&&env){syncStickyTop();draw();drawOvw();drawPalWave();}
   if(name==='analysis')refreshAnalysis();
   if(name==='search'){refreshSearch();refreshSearchNote();}
 }
@@ -6557,13 +6322,13 @@ function srchNeighborIn(sess,li,delta,layer){const t=sess.segs[li+delta];if(!t)r
 function kwicRow(si,id,prev,left,key,right,next,sub,mi,rec){
   const L=(prev?'<span class="kctx">'+kwicTrunc(prev,true,22)+' </span>':'')+kwicTrunc(left,true,42);
   const R=kwicTrunc(right,false,42)+(next?'<span class="kctx"> '+kwicTrunc(next,false,22)+'</span>':'');
-  const toggle=rec?'<button type="button" class="kwic-toggle" aria-expanded="false">詳細注釈</button>':'';
+  const toggle='<button type="button" class="kwic-toggle" aria-expanded="false">詳細注釈</button>';
   return '<tr class="kwic-row '+(rec?'corpus-hit':'srch-jump')+'" data-si="'+si+'"'+(mi!=null?' data-mi="'+mi+'"':'')+'>'
     +'<td class="kwic-id">'+toggle+(rec&&corpusAudioOf(rec)?'<button type="button" class="explay kplay" title="このレコードを再生">▶</button> ':'')+'<span data-i18n-skip>'+escHtml(id||'')+'</span></td>'
-    +'<td class="kwic-l" data-i18n-skip>'+L+'</td>'
-    +'<td class="kwic-k" data-i18n-skip>'+(key?'<mark>'+escHtml(key)+'</mark>':'')+'</td>'
-    +'<td class="kwic-r" data-i18n-skip>'+R+'</td>'
-    +'<td class="kwic-sub" data-i18n-skip>'+escHtml(sub||'')+'</td></tr>';
+    +'<td class="kwic-l">'+L+'</td>'
+    +'<td class="kwic-k">'+(key?'<mark>'+escHtml(key)+'</mark>':'')+'</td>'
+    +'<td class="kwic-r">'+R+'</td>'
+    +'<td class="kwic-sub">'+escHtml(sub||'')+'</td></tr>';
 }
 function renderSearchResults(unit,res,msg){
   const box=$('srchResults');
@@ -6572,9 +6337,15 @@ function renderSearchResults(unit,res,msg){
   if(!res.length){box.innerHTML='<span class="note">該当なし</span>';return;}
   const conds=srchGetConds();
   const recs=corpusOn()?(corpusRecs||buildCorpusRecs()):null;
-  const rows=res.map(r=>recs?withSession(recs[r.si].sess,()=>srchRowHtml(unit,r,conds,recs[r.si])):srchRowHtml(unit,r,conds,null));
+  const records=recs||[];
+  const local=recs?null:wsAsSession(wsList[wsCur],wsCur);
+  const rows=res.map(r=>{
+    if(recs)return withSession(recs[r.si].sess,()=>srchRowHtml(unit,r,conds,recs[r.si]));
+    records[r.si]??={sess:local,s:local.segs[r.si]};
+    return srchRowHtml(unit,r,conds,null);
+  });
   box.innerHTML='<div class="kwic-wrap"><table class="kwic-tbl"><tbody>'+rows.join('')+'</tbody></table></div>';
-  box.querySelector('.kwic-tbl').resultRecords=recs;
+  box.querySelector('.kwic-tbl').resultRecords=records;
 }
 // 1行分のKWIC。rec があればコーパス（出典つき・ジャンプなし・前後は同一セッション内）
 function srchRowHtml(unit,r,conds,rec){
@@ -6614,10 +6385,12 @@ function searchAnnotationHtml(rec,hit){
     else fields.push(field(name,value));
   }
   let aligned='';
-  if(hasExplicitMorphs(s)||morphTiers.length||sess.tiersDef.some(t=>t.parent==='morph')){
-    const forms=rec.info.map((m,i)=>{
-      const sep=(rec.before[i]||'').trim();
-      return sep&&[...sep].every(c=>sess.morphSeps.includes(c))&&!m.form.startsWith(sep)?sep+m.form:m.form;
+  if(Number.isInteger(hit)||hasExplicitMorphs(s)||morphTiers.length||sess.tiersDef.some(t=>t.parent==='morph')){
+    const [morphs,before]=rec.info?[rec.info.map(m=>m.form),rec.before]:
+      withSession(sess,()=>[flatMorphs(s),morphDelims(s)]);
+    const forms=morphs.map((form,i)=>{
+      const sep=(before[i]||'').trim();
+      return sep&&[...sep].every(c=>sess.morphSeps.includes(c))&&!form.startsWith(sep)?sep+form:form;
     });
     const primary=['gloss','pos'];
     const rows=[['morph',forms],...primary.flatMap(name=>morphTiers.filter(([tier])=>tier===name)),
@@ -6626,7 +6399,7 @@ function searchAnnotationHtml(rec,hit){
     if(count)aligned='<div class="kwic-igt"><table class="kwic-align" data-i18n-skip><tbody>'+rows.map(([name,values],r)=>{
       const style=r===0?'igt-form':name==='gloss'?'igt-gloss':'';
       return '<tr class="'+style+'"><th scope="row"><span>'+escHtml(name)+'</span></th>'+Array.from({length:count},(_,i)=>{
-        const wordStart=/\s/.test(rec.before[i]||'');
+        const wordStart=/\s/.test(before[i]||'');
         return '<td class="'+(wordStart?'word-start ':'')+(i===hit?'matched':'')+'"><span>'
           +escHtml(values[i]==null||values[i]===''?'—':values[i])+'</span></td>';
       }).join('')+'</tr>';
@@ -6702,15 +6475,14 @@ $('srchConds').addEventListener('click',e=>{const d=e.target.closest('.s-del');i
 $('srchConds').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runSearch();}});
 $('srchResults').addEventListener('click',e=>{
   const edit=e.target.closest('.kwic-edit');
-  const row=edit?edit.closest('.kwic-detail').previousElementSibling:e.target.closest('.corpus-hit');
-  if(row){
-    const rec=row.closest('.kwic-tbl').resultRecords[row.dataset.si];
-    if(edit)openWorkspaceRecord(rec);
-    else if(e.target.closest('.kplay'))playCorpusRecord(rec);
-    else toggleSearchAnnotation(row,rec);
-    return;
-  }
-  const b=e.target.closest('.srch-jump');if(!b||corpusOn())return;const si=+b.dataset.si,s=segs[si];switchTab('anno');sel=si;if(typeof setActiveSpk==='function')setActiveSpk(s.spk);afterSelChange(true,true);focusSeg(si);});
+  const row=edit?edit.closest('.kwic-detail').previousElementSibling:e.target.closest('.kwic-row');
+  if(!row)return;
+  const rec=row.closest('.kwic-tbl').resultRecords[row.dataset.si];
+  if(e.target.closest('.kplay'))playCorpusRecord(rec);
+  else if(edit)openWorkspaceRecord(rec);
+  else if(e.target.closest('.kwic-toggle')||row.classList.contains('corpus-hit'))toggleSearchAnnotation(row,rec);
+  else openWorkspaceRecord(rec);
+});
 
 /* ---------- 辞書HTML＋音声ZIPの書き出し ---------- */
 // 用例レンダリング用に、各レコードの形態素・グロス・語境界をまとめる
@@ -6960,7 +6732,7 @@ $('dlDict').addEventListener('click',async()=>{
 'udl層：基底形の境界で morph 分割':{t:'udl layer: split morphs by underlying-form boundaries',b:'Add a <b>udl layer (underlying form)</b> and morphemes are split by <b>the boundaries in udl</b> rather than the <b>surface text</b>. Leave the surface text unsegmented and just write the boundaries in udl.<br>In the table below, <b>surface text <span style="background:var(--sel);color:#5a4200;border-radius:3px;padding:0 4px">midummasii</span></b> and <b>udl <span style="background:var(--sel);color:#5a4200;border-radius:3px;padding:0 4px">midum-as-i-i</span></b> are highlighted. Even when surface and underlying differ, morphs split exactly as written in udl.'},
 '書き出し・保存（ヘッダー）':{t:'Export & save (header bar)',b:'Exporting lives in the <b>save bar at the top</b>: <b>EAF / TSV / JSON / WAV ZIP / LaTeX (gb4e) / Word (.docx)</b>. Your <b>palette setup (chosen symbols and shortcuts) is saved too</b> and restored on resume.<br><b>Save project</b> (.json) lets you continue after reloading the same WAV.'},
 '🔎 検索タブ：層で探す':{t:'🔎 Search tab: search by layer',b:'Now the <b>Search tab</b>. Add conditions on each <b>layer (text, gloss, morph, …)</b> to find segments or morphemes.<br>Choose from <b>“contains / matches / regex / is not empty.”</b><br><b>Here we searched “text contains dondon.”</b>'},
-'検索結果の例文と注釈':{t:'Examples and annotations in search results',b:'Results are listed as <b>KWIC (with surrounding context)</b>. In a corpus search, click an example to show its annotations below the row. Click again to collapse it. In a single annotation project, click a result to jump to its segment.<br>· Combine multiple conditions with <b>AND / OR</b>, and choose the <b>result unit (segment / morpheme)</b>.'},
+'検索結果の例文と注釈':{t:'Examples and annotations in search results',b:'Results are listed as <b>KWIC (with surrounding context)</b>. Use <b>Annotations</b> on any result to expand or collapse its annotations below the row. Clicking the example itself opens its segment in a single project or toggles its annotations in a corpus search.<br>· Combine multiple conditions with <b>AND / OR</b>, and choose the <b>result unit (segment / morpheme)</b>.'},
 '📊 分析・辞書タブ：集計':{t:'📊 Analyze / Lexicon tab: statistics',b:'Now the <b>Analyze / Lexicon tab</b>. The <b>statistics</b> show counts of segments, words, morphemes, distinct morphemes and more at a glance.'},
 '形態素リスト（頻度・種類・品詞）':{t:'Morpheme list (frequency / type / POS)',b:'A <b>list of all morphemes</b> used. Sort by <b>frequency, alphabet, type (root → affix → clitic) or part of speech</b>, and filter by morpheme or gloss.'},
 '辞書・用例＋ZIP書き出し':{t:'Dictionary, examples + ZIP export',b:'Select a morpheme on the left to see its <b>dictionary entry</b> and <b>examples with audio</b> (the first morpheme is open now).<br>Use <b>“Download dictionary as HTML + audio (ZIP)”</b> at the top right to export a dictionary with example audio.'},
@@ -6991,7 +6763,7 @@ $('dlDict').addEventListener('click',async()=>{
     {sel:'#cardTable', title:'udl層：基底形の境界で morph 分割', body:'<b>udl層（基底形）</b>を加えると、morph は <b>表層の text</b> ではなく <b>udl の形態素境界</b>に従って分割されます。表層 text は区切らずそのまま、udl に境界を書くだけ。<br>下の表でも、<b>表層 text の <span style="background:var(--sel);color:#5a4200;border-radius:3px;padding:0 4px">midummasii</span></b> と、<b>udl の <span style="background:var(--sel);color:#5a4200;border-radius:3px;padding:0 4px">midum-as-i-i</span></b> をハイライトしています。表層と基底がずれていても、udl に書いた境界どおりに morph 分割されます。', place:'bottom', needsAudio:true, action:'demoUdl', hideWave:true, marks:[{sel:'#tb tr[data-i="0"] [data-k="text"]', find:'midummasii', tag:'表層 text', tagEn:'surface text'},{sel:'#tb tr.glossrow[data-i="0"] [data-t="udl"]', find:'midum-as-i-i', tag:'udl（基底形）', tagEn:'udl (underlying)'}]},
     {sel:'#saveBar', title:'書き出し・保存（ヘッダー）', body:'書き出しはいつでも<b>画面上部の保存バー</b>から：<b>EAF / TSV / JSON / WAV ZIP / LaTeX（gb4e）/ Word（.docx）</b>。<b>パレットの構成（選んだ記号・ショートカット）も一緒に保存</b>され、再開時に復元されます。<br><b>プロジェクト途中保存</b>（.json）で、同じWAVを読み込めば続きから再開できます。', place:'bottom', needsAudio:true},
     {sel:'#srchConds', title:'🔎 検索タブ：層で探す', body:'ここからは<b>検索タブ</b>です。各<b>層（text・gloss・morph など）</b>に条件を付けて、区間や形態素を探せます。<br>「<b>を含む／に一致／正規表現／空でない</b>」から選べます。<br><b>いま『text に dondon を含む』で検索しました。</b>', place:'bottom', needsAudio:true, tab:'search', fill:'demoSearch'},
-    {sel:'#srchResults', title:'検索結果の例文と注釈', body:'結果は<b>KWIC（前後文脈付き）</b>で並びます。横断検索では、例文をクリックすると<b>その行の下に詳細注釈</b>が開きます。もう一度クリックすると閉じます。1つの資料を注釈中に検索した場合は、その区間に移動します。<br>・複数条件を <b>AND／OR</b> で組み合わせ、<b>結果の単位（区間／形態素）</b>も選べます。', place:'top', needsAudio:true, tab:'search'},
+    {sel:'#srchResults', title:'検索結果の例文と注釈', body:'結果は<b>KWIC（前後文脈付き）</b>で並びます。各行の<b>「詳細注釈」</b>で、例文の下に注釈を開閉できます。例文そのものをクリックすると、単一プロジェクトでは注釈画面の該当区間に移動し、横断検索では詳細注釈を開閉します。<br>・複数条件を <b>AND／OR</b> で組み合わせ、<b>結果の単位（区間／形態素）</b>も選べます。', place:'top', needsAudio:true, tab:'search'},
     {sel:'#anStats', title:'📊 分析・辞書タブ：集計', body:'ここからは<b>分析・辞書タブ</b>。まず<b>集計</b>で、区間数・語数・形態素数・異なる形態素数などが一目でわかります。', place:'bottom', needsAudio:true, tab:'analysis'},
     {sel:'#anIndexCol', title:'形態素リスト（頻度・種類・品詞）', body:'使われた<b>形態素の一覧</b>です。<b>頻度順・字順・種類順（語根→接辞→接語）・品詞順</b>で並べ替え、形態素・グロスで絞り込めます。', place:'right', needsAudio:true, tab:'analysis'},
     {sel:'#anDictCol', title:'辞書・用例＋ZIP書き出し', body:'左で形態素を選ぶと、<b>見出し</b>と<b>音声付きの用例</b>が出ます（いま先頭の形態素を開きました）。<br>右上の「<b>辞書をHTML＋音声でダウンロード（ZIP）</b>」で、用例音声つきの辞書を書き出せます。', place:'left', needsAudio:true, tab:'analysis', fill:'demoDict'},
@@ -7362,23 +7134,33 @@ $('dlDict').addEventListener('click',async()=>{
     if(d){ root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme','dark'); }
     try{ localStorage.setItem(KEY, d?'light':'dark'); }catch(e){}
     sync();
-    if(monoSkin()&&env&&wave.clientWidth){draw();drawOvw();drawPalWave();}
   });
   sync();
 })();
-/* 外観は作業データと分けて、このブラウザに記憶する。 */
+/* 見た目のスキン（ロック調／テック調）切替 — 配色と装飾だけが変わり、機能・データには影響しません */
 (function(){
-  const root=document.documentElement, picker=$('skinPicker');
-  for(const radio of picker.querySelectorAll('input'))radio.checked=radio.value===(root.dataset.skin||'rock');
-  picker.addEventListener('change',event=>{
-    const skin=event.target.value;
-    if(skin==='rock')delete root.dataset.skin;
-    else root.dataset.skin=skin;
-    try{localStorage.setItem('blt_skin',skin)}catch(e){}
-    reservePalSpace();syncStickyTop();
-    if(wave.clientWidth){draw();drawOvw();}
-    drawPalWave();
+  var KEY='blt_skin', root=document.documentElement;   // 既定はテック調（html の data-skin="tech"）。head の先行スクリプトで保存値は反映済み
+  try{ if(localStorage.getItem(KEY)==='rock') root.removeAttribute('data-skin'); }catch(e){}
+  function en(){ try{ return !!(window.__bltLangEN && window.__bltLangEN()); }catch(e){ return false; } }
+  function sync(){
+    var b=document.getElementById('skinBtn'); if(!b)return;
+    var t=root.getAttribute('data-skin')==='tech';
+    b.textContent=t?'🤘 Rock':'</> Tech';                       // 押すと切り替わる先を出す
+    b.title=t?(en()?'Switch the look to Rock':'見た目をロック調に切り替えます')
+             :(en()?'Switch the look to Tech':'見た目をテック調に切り替えます');
+  }
+  var btn=document.getElementById('skinBtn');
+  if(btn) btn.addEventListener('click',function(){
+    var t=root.getAttribute('data-skin')==='tech';
+    if(t){ root.removeAttribute('data-skin'); } else { root.setAttribute('data-skin','tech'); }
+    try{ localStorage.setItem(KEY, t?'rock':'tech'); }catch(e){}
+    sync();
+    if(typeof reservePalSpace==='function'){ try{ reservePalSpace(); }catch(e){} }   // 高さが変わるので余白を取り直す
+    if(typeof syncStickyTop==='function'){ try{ syncStickyTop(); }catch(e){} }
+    if(typeof draw==='function'){ try{ draw(); drawOvw(); }catch(e){} }
   });
+  sync();
+  try{ var lg=document.getElementById('langToggle'); if(lg) lg.addEventListener('click',function(){ setTimeout(sync,0); }); }catch(e){}
 })();
 </script>
 <!-- ===== i18n: 日本語 ⇄ English（移植・拡張） ===== -->
@@ -7447,7 +7229,7 @@ $('dlDict').addEventListener('click',async()=>{
     "gloss の大文字略語を小型大文字にします（Word・gb4e）":"Use small caps for uppercase gloss abbreviations in Word and gb4e",
     "チュートリアル動画（YouTube・新しいタブで開きます）":"Open the tutorial video on YouTube in a new tab",
     "BLTの使い方を順に案内します":"Take a guided tour of BLT",
-    "外観":"Appearance",
+    "見た目を切り替えます（ロック調／テック調）":"Switch between the rock and tech themes",
     "ライト／ダークの切替":"Switch between light and dark mode",
     "Switch language / 言語切替":"Switch language",
     "YouTubeで開きます（新しいタブ）":"Open on YouTube in a new tab",
@@ -7564,7 +7346,7 @@ $('dlDict').addEventListener('click',async()=>{
     // ヘッダ・タブ・保存
     "A simple, intuitive toolkit for transcription, annotation, glossing, and conversion.":"A simple, intuitive toolkit for transcription, annotation, glossing, and conversion.",
     "下地理則の研究室":"Shimoji Lab","保存：":"Save:","プロジェクト途中保存":"Save project",
-    "注釈":"Annotate","検索":"Search","分析・辞書":"Analyze / Lexicon","使い方ツアー":"Guided tour","フィードバック":"Feedback",
+    "注釈":"Annotate","検索":"Search","分析・辞書":"Analyze / Lexicon","🧭 使い方ツアー":"🧭 Guided tour","💬 フィードバック":"💬 Feedback",
     // パネル1（開始）
     "作業を始める":"Get started","どちらから始めますか？":"How would you like to start?",
     "🆕 新規に始める":"🆕 Start new","📂 既存の作業を再開する":"📂 Resume existing work","📚 複数プロジェクトを横断で見る":"📚 Browse projects as a corpus",
@@ -7767,21 +7549,11 @@ if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('fo
    as HTTP. No workspace, permissions, or user annotations have been loaded yet. */
 (()=>{
   const edition=document.documentElement.cloneNode(false);
-  edition.dataset.edition='standalone';
+  edition.dataset.edition='standalone';edition.dataset.skin='tech';
   edition.removeAttribute('data-entry');edition.removeAttribute('data-theme');
-  const page=new Blob([document.head.outerHTML,document.body.outerHTML,'</html>']);
-  const download=document.getElementById('downloadStandalone');
-  let currentUrl;
-  function setDownloadSkin(skin){
-    if(skin==='rock')delete edition.dataset.skin;else edition.dataset.skin=skin;
-    const shell=edition.outerHTML.replace('</html>','');
-    const next=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n',shell,page],{type:'text/html;charset=utf-8'}));
-    download.href=next;
-    if(currentUrl)URL.revokeObjectURL(currentUrl);
-    currentUrl=next;
-  }
-  setDownloadSkin(document.documentElement.dataset.skin||'rock');
-  document.getElementById('skinPicker').addEventListener('change',event=>setDownloadSkin(event.target.value));
+  const shell=edition.outerHTML.replace('</html>','');
+  const source=new Blob(['<!DOCTYPE html>\n',shell,document.head.outerHTML,document.body.outerHTML,'</html>'],{type:'text/html;charset=utf-8'});
+  document.getElementById('downloadStandalone').href=URL.createObjectURL(source);
   for(const template of document.querySelectorAll('script[type="application/x-blt-init"]')){
     const script=document.createElement('script');
     script.textContent=template.textContent;

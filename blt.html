@@ -4930,7 +4930,10 @@ function saveDictionary(){
   const {title,definitions,entryDefinitions,headRules}=dictionaryProject;
   const manifest=new TextEncoder().encode(JSON.stringify({title,definitions,entryDefinitions,headRules,sources}));
   const header=new Uint8Array(12);
-  header.set(new TextEncoder().encode('BLTDICT1'));
+  // Older readers silently omit groups and discard their rules on the next save.
+  const hasGroups=Object.keys(headRules).length||corpus.some(c=>Object.keys(c.headRules).length)
+    ||Object.values((anIndexCache||buildAnalysis()).idx).some(e=>Object.keys(e.forms).some(f=>f!==e.head));
+  header.set(new TextEncoder().encode(hasGroups?'BLTDICT2':'BLTDICT1'));
   new DataView(header.buffer).setUint32(8,manifest.length,true);
   dl(sanBase(title,'dictionary')+'.bltdict',new Blob([header,manifest,...blobs]));
   dictionaryProject.dirty=false;syncDictionaryControls();
@@ -4938,7 +4941,8 @@ function saveDictionary(){
 async function readDictionary(file){
   const invalid=()=>new Error('辞書プロジェクトの形式または内容を確認してください。');
   const header=new Uint8Array(await file.slice(0,12).arrayBuffer());
-  if(header.length!==12||new TextDecoder().decode(header.subarray(0,8))!=='BLTDICT1')throw invalid();
+  const signature=new TextDecoder().decode(header.subarray(0,8));
+  if(header.length!==12||!['BLTDICT1','BLTDICT2'].includes(signature))throw invalid();
   let offset=12+new DataView(header.buffer).getUint32(8,true);
   if(offset>file.size)throw invalid();
   const m=JSON.parse(await file.slice(12,offset).text());
@@ -5212,16 +5216,15 @@ function allomorphPanel(e){
   const variants=Object.keys(e.forms).filter(f=>f!==e.head);
   const detach=variants.length?'<div><select id="alloSeparate" aria-label="異形態">'+variants.map(f=>'<option value="'+escHtml(f)+'">'+escHtml(f)+'</option>').join('')
     +'</select> <button type="button" id="alloDetach">この形を別見出しに戻す</button></div>':'';
-  const choices=candidates.map(other=>'<label><input type="checkbox" data-join="'+escHtml(other.key)+'"> '
-    +escHtml(other.head)+' <small>'+escHtml(Object.keys(other.poss).join(' / '))+' ('+other.count+')</small></label>').join(' ');
+  const choices=candidates.map(other=>'<button type="button" data-join="'+escHtml(other.key)+'">＋ '
+    +escHtml(other.head)+' <small>'+escHtml(Object.keys(other.poss).join(' / '))+' ('+other.count+')</small></button>').join(' ');
   return label+'<details class="allo-edit"><summary><span>異形態・主見出しの設定</span>'
     +(choices?' <small>（<span>同じグロスの候補</span> '+candidates.length+'）</small>':'')+'</summary>'
     +'<label>主見出し <select id="alloMain">'+options+'</select></label>'
-    +(choices?'<div><b>同じグロスの候補</b><div class="allo-choices">'+choices+'</div></div>':'')
-    +'<button id="alloApply" type="button">この主見出しにまとめる</button>'
+    +(choices?'<div><b>異形態として追加</b><div class="allo-choices">'+choices+'</div></div>':'')
     +(reset?' <button id="alloReset" type="button">このグロスの手動指定を解除</button>':'')+detach+'</details>';
 }
-function applyHeadChoice(e,action){
+function applyHeadChoice(e,action,joinKey){
   const cache=anIndexCache;
   const rules=dictionaryProject?.headRules||headRules;
   const main=action==='detach'?$('alloSeparate').value:action==='reset'?e.head:$('alloMain').value;
@@ -5231,7 +5234,7 @@ function applyHeadChoice(e,action){
   }else if(action==='reset'){
     for(const key of Object.keys(rules))if(JSON.parse(key)[1]===e.gloss)delete rules[key];
   }else{
-    const chosen=[e,...Array.from($('anDict').querySelectorAll('[data-join]:checked'),el=>cache.idx[el.dataset.join])];
+    const chosen=joinKey?[e,cache.idx[joinKey]]:[e];
     const mainGroup=cache.idx[entryKey(main,e.gloss)];
     if(mainGroup&&!chosen.includes(mainGroup))chosen.push(mainGroup);
     const definitions=dictionaryProject?.entryDefinitions||entryDefinitions;
@@ -5255,7 +5258,11 @@ function applyHeadChoice(e,action){
   refreshAnalysis();
   const idx=anIndexCache.idx;
   const target=idx[entryKey(main,e.gloss)]||Object.values(idx).find(row=>row.gloss===e.gloss&&Object.hasOwn(row.forms,Object.keys(e.forms)[0]));
-  if(target)renderDict(target.key);
+  if(target){
+    renderDict(target.key);
+    const editor=$('anDict').querySelector('.allo-edit');
+    if(editor){editor.open=true;$('alloMain').focus({preventScroll:true});}
+  }
 }
 
 function renderDict(key){
@@ -5297,20 +5304,13 @@ function renderDict(key){
     +'<div class="note" style="margin-bottom:5px"><b>用例（'+e.occ.length+'）</b></div>';
   html+=e.occ.map(o=>exampleHtml(o.si,o.k)).join('');
   $('anDict').innerHTML=html;
-  if($('alloApply')){
-    const choices=$('anDict').querySelectorAll('[data-join]');
-    $('alloMain').onchange=()=>{
-      const selected=entryKey($('alloMain').value,e.gloss);
-      for(const choice of choices){
-        if(choice.disabled)choice.checked=choice.dataset.wasChecked==='true';
-        choice.disabled=choice.dataset.join===selected;
-        if(choice.disabled){
-          choice.dataset.wasChecked=String(choice.checked);
-          choice.checked=true;
-        }
-      }
+  if($('alloMain')){
+    $('alloMain').onchange=()=>applyHeadChoice(e,'group');
+    const choices=$('anDict').querySelector('.allo-choices');
+    if(choices)choices.onclick=ev=>{
+      const button=ev.target.closest('[data-join]');
+      if(button)applyHeadChoice(e,'group',button.dataset.join);
     };
-    $('alloApply').onclick=()=>applyHeadChoice(e,'group');
   }
   if($('alloDetach'))$('alloDetach').onclick=()=>applyHeadChoice(e,'detach');
   if($('alloReset'))$('alloReset').onclick=()=>applyHeadChoice(e,'reset');
@@ -6530,7 +6530,7 @@ $('dlDict').addEventListener('click',async()=>{
 (function(){
   const EN={
     "この形を別見出しに戻す":"Separate this form","異形態":"Allomorphs","異形態・主見出しの設定":"Group allomorphs and choose the headword","主見出し":"Headword",
-    "同じグロスの候補":"Candidates with the same gloss","この主見出しにまとめる":"Group under this headword","このグロスの手動指定を解除":"Reset manual groups for this gloss",
+    "同じグロスの候補":"Candidates with the same gloss","異形態として追加":"Add an allomorph","このグロスの手動指定を解除":"Reset manual groups for this gloss",
     "形とグロスの組み合わせごとに表示します。":"Each entry represents a form and gloss pair.",
     "旧版の語義（グロス未指定）":"Legacy definition (gloss unspecified)","グロス未入力":"No gloss",
     "辞書プロジェクト":"Dictionary project",

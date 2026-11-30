@@ -5766,7 +5766,14 @@ function corpusSessionsHtml(){
       +'</span></div>';
   }).join('');
 }
-let corpusWavTarget=-1;
+let corpusWavTarget=null;
+function chooseCorpusWav(session,speaker=null){
+  if(!session||dictionaryBusy)return;
+  corpusWavTarget={session,speaker};
+  const input=$('corpusWavInput');
+  input.multiple=session.multiCh&&speaker===null;
+  input.click();
+}
 $('corpusSessions').addEventListener('click',e=>{
   const sv=e.target.closest('[data-save]');
   if(sv){
@@ -5778,16 +5785,19 @@ $('corpusSessions').addEventListener('click',e=>{
     return;
   }
   const b=e.target.closest('[data-wav]'); if(!b)return;
-  corpusWavTarget=+b.dataset.wav; $('corpusWavInput').click();
+  chooseCorpusWav(corpus[+b.dataset.wav]);
 });
 $('corpusWavInput').addEventListener('change',async ev=>{
   const files=[...ev.target.files]; ev.target.value='';
-  const c=corpus[corpusWavTarget]; if(!c||!files.length||dictionaryBusy)return;
+  const request=corpusWavTarget;corpusWavTarget=null;
+  if(!request||!corpus.includes(request.session)||!files.length||dictionaryBusy)return;
+  const {session:c,speaker}=request;
   setDictionaryBusy(true);
   const notes=[];
   try{
     if(c.multiCh){
-      const ts=c.trackFiles.length?c.trackFiles:c.speakers.map(spk=>({spk,name:''}));
+      const ts=speaker===null?(c.trackFiles.length?c.trackFiles:c.speakers.map(spk=>({spk,name:''}))):
+        [c.trackFiles.find(t=>t.spk===speaker)||{spk:speaker,name:''}];
       const remaining=files.slice(), pairs=new Map();
       for(const t of ts){
         const i=remaining.findIndex(f=>f.name===t.name);
@@ -5814,6 +5824,11 @@ $('corpusWavInput').addEventListener('change',async ev=>{
   finally{setDictionaryBusy(false);}
   dictionaryChanged();
   corpusRenderSessions();
+  const table=$('srchResults').querySelector('.kwic-tbl');
+  for(const button of table?.querySelectorAll('.kwic-attach')||[]){
+    const rec=table.resultRecords[button.closest('.kwic-row').dataset.si];
+    if(rec.sess===c&&corpusAudioOf(rec))button.outerHTML=searchAudioControl(rec);
+  }
   if(anSel)renderDict(anSel);   // 開いている見出しの用例に▶を即反映
   if(notes.length)alert(c.name+'\n'+notes.join('\n'));
 });
@@ -6316,15 +6331,19 @@ function srchSpan(val,op,q){
   return null;
 }
 function kwicTrunc(str,keepEnd,max){str=String(str||'');if(str.length<=max)return escHtml(str);return keepEnd?'…'+escHtml(str.slice(str.length-max)):escHtml(str.slice(0,max))+'…';}
-function srchNeighbor(si,delta,layer){const t=segs[si+delta];if(!t)return '';return layer==='__text'?(t.text||''):srchSegVal(t,layer);}
-// コーパス用：同じセッションの中だけで前後を見る（別セッションの発話を文脈に混ぜない）
+// 前後の文脈と録音にはヒットした区間自身のセッションを使う。
 function srchNeighborIn(sess,li,delta,layer){const t=sess.segs[li+delta];if(!t)return '';return layer==='__text'?(t.text||''):srchSegVal(t,layer);}
-function kwicRow(si,id,prev,left,key,right,next,sub,mi,rec){
+function searchAudioControl(rec){
+  if(corpusAudioOf(rec))return '<button type="button" class="kplay" title="この用例を再生">▶ 再生</button>';
+  if(rec.sess.live)return '<span class="note">対応する録音なし</span>';
+  return '<button type="button" class="kwic-attach" title="この用例に対応する録音を選択">WAVを指定</button>';
+}
+function kwicRow(si,id,prev,left,key,right,next,sub,mi,rec,inCorpus){
   const L=(prev?'<span class="kctx">'+kwicTrunc(prev,true,22)+' </span>':'')+kwicTrunc(left,true,42);
   const R=kwicTrunc(right,false,42)+(next?'<span class="kctx"> '+kwicTrunc(next,false,22)+'</span>':'');
   const toggle='<button type="button" class="kwic-toggle" aria-expanded="false">詳細注釈</button>';
-  return '<tr class="kwic-row '+(rec?'corpus-hit':'srch-jump')+'" data-si="'+si+'"'+(mi!=null?' data-mi="'+mi+'"':'')+'>'
-    +'<td class="kwic-id">'+toggle+(rec&&corpusAudioOf(rec)?'<button type="button" class="explay kplay" title="このレコードを再生">▶</button> ':'')+'<span data-i18n-skip>'+escHtml(id||'')+'</span></td>'
+  return '<tr class="kwic-row '+(inCorpus?'corpus-hit':'srch-jump')+'" data-si="'+si+'"'+(mi!=null?' data-mi="'+mi+'"':'')+'>'
+    +'<td class="kwic-id">'+toggle+searchAudioControl(rec)+' <span data-i18n-skip>'+escHtml(id||'')+'</span></td>'
     +'<td class="kwic-l">'+L+'</td>'
     +'<td class="kwic-k">'+(key?'<mark>'+escHtml(key)+'</mark>':'')+'</td>'
     +'<td class="kwic-r">'+R+'</td>'
@@ -6340,24 +6359,22 @@ function renderSearchResults(unit,res,msg){
   const records=recs||[];
   const local=recs?null:wsAsSession(wsList[wsCur],wsCur);
   const rows=res.map(r=>{
-    if(recs)return withSession(recs[r.si].sess,()=>srchRowHtml(unit,r,conds,recs[r.si]));
-    records[r.si]??={sess:local,s:local.segs[r.si]};
-    return srchRowHtml(unit,r,conds,null);
+    if(!recs)records[r.si]??={sess:local,si:r.si,s:local.segs[r.si]};
+    const rec=records[r.si],render=()=>srchRowHtml(unit,r,conds,rec,!!recs);
+    return recs?withSession(rec.sess,render):render();
   });
   box.innerHTML='<div class="kwic-wrap"><table class="kwic-tbl"><tbody>'+rows.join('')+'</tbody></table></div>';
   box.querySelector('.kwic-tbl').resultRecords=records;
 }
-// 1行分のKWIC。rec があればコーパス（出典つき・ジャンプなし・前後は同一セッション内）
-function srchRowHtml(unit,r,conds,rec){
-    const s=rec?rec.s:segs[r.si];
-    const li=rec?rec.si:r.si;
-    const idTxt=rec?(rec.sess.name+' › '+(s.id||('#'+(li+1)))):s.id;
-    const nb=(d,layer)=>rec?srchNeighborIn(rec.sess,li,d,layer):srchNeighbor(r.si,d,layer);
+function srchRowHtml(unit,r,conds,rec,inCorpus){
+    const {s,sess,si}=rec;
+    const idTxt=inCorpus?(sess.name+' › '+(s.id||('#'+(si+1)))):s.id;
+    const nb=(d,layer)=>srchNeighborIn(sess,si,d,layer);
     if(unit==='morph'){
       const ms=flatMorphs(s).map(dispMorph);
       const left=ms.slice(0,r.mi).join(' '), key=ms[r.mi]||'', right=ms.slice(r.mi+1).join(' ');
       const sub=morphTiers().map(t=>{const v=((s.tv||{})[t.name]||[])[r.mi]||'';return v?(t.name+'='+v):'';}).filter(Boolean).join(' / ');
-      return kwicRow(r.si,idTxt,nb(-1,'__text'),left,key,right,nb(1,'__text'),sub,r.mi,rec);
+      return kwicRow(r.si,idTxt,nb(-1,'__text'),left,key,right,nb(1,'__text'),sub,r.mi,rec,inCorpus);
     }
     // record単位：ハイライト可能な最初の条件を主役に
     const c=conds.find(c=>['contains','exact','regex'].includes(c.op)&&c.q!=='');
@@ -6366,12 +6383,12 @@ function srchRowHtml(unit,r,conds,rec){
       let idx=vals.findIndex(v=>srchMatch(v,c.op,c.q));
       const left=idx>=0?ms.slice(0,idx).join(' '):ms.join(' '), key=idx>=0?ms[idx]:'', right=idx>=0?ms.slice(idx+1).join(' '):'';
       const sub=idx>=0?(c.layer+'='+(vals[idx]||'')):'';
-      return kwicRow(r.si,idTxt,nb(-1,'__text'),left,key,right,nb(1,'__text'),sub,idx>=0?idx:null,rec);
+      return kwicRow(r.si,idTxt,nb(-1,'__text'),left,key,right,nb(1,'__text'),sub,idx>=0?idx:null,rec,inCorpus);
     }
     const layer=(c&&c.level==='seg')?c.layer:'text', val=srchSegVal(s,layer), sp=c?srchSpan(val,c.op,c.q):null;
     const before=sp?val.slice(0,sp.s):val, key=sp?val.slice(sp.s,sp.e):'', after=sp?val.slice(sp.e):'';
     const sub=(layer!=='text')?layer:'';
-    return kwicRow(r.si,idTxt,nb(-1,layer),before,key,after,nb(1,layer),sub,null,rec);
+    return kwicRow(r.si,idTxt,nb(-1,layer),before,key,after,nb(1,layer),sub,null,rec,inCorpus);
 }
 function searchAnnotationHtml(rec,hit){
   const {s,sess}=rec,tv=s.tv||{};
@@ -6479,6 +6496,7 @@ $('srchResults').addEventListener('click',e=>{
   if(!row)return;
   const rec=row.closest('.kwic-tbl').resultRecords[row.dataset.si];
   if(e.target.closest('.kplay'))playCorpusRecord(rec);
+  else if(e.target.closest('.kwic-attach'))chooseCorpusWav(rec.sess,rec.sess.multiCh?rec.s.spk:null);
   else if(edit)openWorkspaceRecord(rec);
   else if(e.target.closest('.kwic-toggle')||row.classList.contains('corpus-hit'))toggleSearchAnnotation(row,rec);
   else openWorkspaceRecord(rec);
@@ -7434,7 +7452,7 @@ $('dlDict').addEventListener('click',async()=>{
     "左の見出しを選んでください。":"Select an entry on the left.","左の形態素を選んでください。":"Select a morpheme on the left.",
     "↺ glossから取り込み直す":"↺ Re-import from gloss",
     "※ここの編集は gloss層には反映されません（辞書だけに保存）":"Edits here do not change the gloss layer (saved only in the lexicon).",
-    "▶ 再生":"▶ Play","音声の場所：":"Audio location:","読み込んでいます…":"Loading…",
+    "▶ 再生":"▶ Play","この用例を再生":"Play this example","WAVを指定":"Select WAV","この用例に対応する録音を選択":"Choose the recording for this example","対応する録音なし":"No matching recording","音声の場所：":"Audio location:","読み込んでいます…":"Loading…",
     "辞書をHTML＋音声でダウンロード（ZIP）":"Download lexicon as HTML + audio (ZIP)",
     "こちらから直接開く":"open directly here","注釈タブでこのレコードを開く":"Open this record in Annotate",
     // ツアーのボタン

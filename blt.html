@@ -12,10 +12,10 @@ function bltEntryPage(){
 }
 document.documentElement.dataset.entry=bltEntryPage();
 </script>
-<script>/* 保存した見た目を初回描画前に反映。保存値がなければ Tech。 */
+<script>/* 保存した外観を初回描画前に反映。未設定ならHTMLの初期値を使う。 */
 try{const skin=localStorage.getItem('blt_skin');
 if(skin==='rock')document.documentElement.removeAttribute('data-skin');
-if(skin==='mono')document.documentElement.dataset.skin='mono';
+if(skin==='tech'||skin==='mono')document.documentElement.dataset.skin=skin;
 if(localStorage.getItem('blt_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BLT — Browser-based Lightweight Toolkit for Editing Field Data</title>
@@ -762,10 +762,11 @@ html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--
 .dict-examples-title{font-weight:700;color:var(--ink);margin:14px 0 8px;font-size:15px}
 </style>
 <style id="monoSkinStyle">
+.mono-wordmark{display:none}
 /* Neutral tokens carry the hierarchy. Desaturate remaining inline icons and canvas overlays too. */
 html[data-skin="mono"]{
   color-scheme:light;filter:grayscale(1);background:var(--bg);
-  --bg:#f5f5f5;--surface:#fff;--ink:#202020;--muted:#575757;--line:#c7c7c7;
+  --bg:#fff;--surface:#fff;--ink:#202020;--muted:#575757;--line:#ccc;
   --accent:#474747;--accent-soft:#ededed;--accent-ink:var(--ink);--sel:#d6d6d6;
   --warn:var(--ink);--danger:var(--ink);--done:var(--muted);--steel:var(--line);--steel-dark:var(--surface);
   --radius:3px;--radius-sm:3px;--shadow:none;--shadow-lg:none;accent-color:var(--accent)
@@ -778,16 +779,21 @@ html[data-skin="mono"] :is(header,#wsBar,#cardBrand,#brandInfo,#brandHero .bh-lo
   background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none
 }
 html[data-skin="mono"] :is(header,#wsBar){border-bottom-width:1px}
-html[data-skin="mono"] :is(#cardBrand,#brandInfo,#logoTip){border-width:1px;border-radius:var(--radius)}
-html[data-skin="mono"] #brandHero :is(.bh-logo,.bh-info){border:0;border-radius:0}
-html[data-skin="mono"] :is(#brand .logo,#brandHero .bh-logo) svg{filter:none}
-html[data-skin="mono"] :is(#brand .logo,#brandHero .bh-logo) svg path{fill:var(--ink);stroke:none}
+html[data-skin="mono"] :is(#brandInfo,#logoTip){border-width:1px;border-radius:var(--radius)}
+html[data-skin="mono"] #brand .logo{border:0;padding:0}
+html[data-skin="mono"] .mono-wordmark{display:inline;font:600 1.15rem/1.25 var(--ui);color:var(--ink)}
+html[data-skin="mono"] #brand .logo svg,html[data-skin="mono"] #brandHero .bh-logo,html[data-skin="mono"] .decor-icon{display:none}
+html[data-skin="mono"] #cardBrand{padding-block:12px 18px;margin-bottom:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+html[data-skin="mono"] #brandHero .bh-info{border:0;padding:0}
+html[data-skin="mono"] #brandHero .bname{font:600 1rem/1.5 var(--ui)}
+html[data-skin="mono"] #brandHero .bcite{padding:0}
 html[data-skin="mono"] :is(#brandInfo,#brandHero) :is(.bname,.ini,.btag,.bcredit,.bcite,.lab,a),
 html[data-skin="mono"] #logoTip :is(.l1,.l2){
   color:var(--ink);background:none;border:0;filter:none;transform:none;text-shadow:none;-webkit-text-fill-color:currentColor
 }
 html[data-skin="mono"] :is(#brandInfo,#brandHero) .ini{font:inherit}
 html[data-skin="mono"] :is(#brandInfo,#brandHero) a{text-decoration:underline}
+html[data-skin="mono"] .steplabel{min-width:0;height:auto;padding:0;background:transparent;color:var(--muted);font:inherit}
 html[data-skin="mono"] :is(header .lbl,.app-version,.skin-picker){color:var(--muted)}
 html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#skinSelect,#brandHero .bh-tut,.btn-play){
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:none;text-shadow:none
@@ -800,9 +806,14 @@ html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,#entryPages .download
 }
 html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,.btn-big):enabled:hover,
 html[data-skin="mono"] #entryPages .download-link:hover{background:var(--muted);color:var(--surface)}
+html[data-skin="mono"] #tabbar button.tab{border-color:transparent;border-radius:0;background:var(--surface);color:var(--ink)}
+html[data-skin="mono"] #tabbar button.tab.cur{background:var(--surface);color:var(--ink);border:1px solid transparent;border-bottom:2px solid currentColor}
+html[data-skin="mono"] #tabbar button.tab:hover{background:var(--accent-soft);color:var(--ink)}
 html[data-skin="mono"] .btn-play.btn-del{border-style:dashed}
+html[data-skin="mono"] :is(#cardFile,#entryPages section){border:0}
 html[data-skin="mono"] :is(#entryPages .entry-choice,.start-group){
-  --start-color:var(--ink);--start-tint:var(--surface);border:1px solid var(--line)
+  --start-color:var(--ink);--start-tint:var(--surface);border:0;border-top:1px solid var(--line);
+  border-radius:0;padding-inline:0
 }
 html[data-skin="mono"] :is(#cardSymHelp,#paletteCard,.dict-entry-card){border-width:1px;box-shadow:none}
 html[data-skin="mono"] .dict-entry-card{
@@ -829,7 +840,7 @@ html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot)
 <body>
 <header>
   <div id="brand">
-    <span class="logo" role="img" aria-label="BLT"><svg viewBox="-8 0 288 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <span class="logo" role="img" aria-label="BLT"><span class="mono-wordmark" aria-hidden="true">BLT</span><svg viewBox="-8 0 288 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs><linearGradient id="logoChrome" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#ffffff"/><stop offset=".28" stop-color="#cdd6e4"/>
         <stop offset=".47" stop-color="#7e8aa0"/><stop offset=".50" stop-color="#171a22"/>
@@ -874,7 +885,7 @@ html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot)
     <button type="button" class="tab" data-tab="analysis">分析・辞書</button>
     <button type="button" id="entryLink">利用方法</button>
     <button type="button" id="tutBtn" data-tutorial>▶ チュートリアル動画</button>
-    <button type="button" id="tourBtn" title="BLTの使い方を順に案内します">🧭 使い方ツアー</button>
+    <button type="button" id="tourBtn" title="BLTの使い方を順に案内します"><span class="decor-icon" aria-hidden="true">🧭 </span>使い方ツアー</button>
     <label class="skin-picker"><span>外観</span><select id="skinSelect"><option value="tech">Tech</option><option value="rock">Rock</option><option value="mono">モノクロ</option></select></label>
     <button type="button" id="themeBtn" title="ライト／ダークの切替" aria-label="テーマ切替">☾</button>
     <button type="button" id="langToggle" data-i18n-skip title="Switch language / 言語切替">English</button>
@@ -1332,7 +1343,7 @@ html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot)
 
 <audio id="player" hidden></audio>
 
-<button type="button" id="fbOpen" class="fab-feedback" title="フィードバックを送る">💬 フィードバック</button>
+<button type="button" id="fbOpen" class="fab-feedback" title="フィードバックを送る"><span class="decor-icon" aria-hidden="true">💬 </span>フィードバック</button>
 <div id="fbOverlay" class="fb-overlay" hidden>
   <div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
     <button type="button" class="fb-close" id="fbClose" aria-label="閉じる">×</button>
@@ -7408,7 +7419,7 @@ $('dlDict').addEventListener('click',async()=>{
     // ヘッダ・タブ・保存
     "A simple, intuitive toolkit for transcription, annotation, glossing, and conversion.":"A simple, intuitive toolkit for transcription, annotation, glossing, and conversion.",
     "下地理則の研究室":"Shimoji Lab","保存：":"Save:","プロジェクト途中保存":"Save project",
-    "注釈":"Annotate","検索":"Search","分析・辞書":"Analyze / Lexicon","🧭 使い方ツアー":"🧭 Guided tour","💬 フィードバック":"💬 Feedback",
+    "注釈":"Annotate","検索":"Search","分析・辞書":"Analyze / Lexicon","使い方ツアー":"Guided tour","フィードバック":"Feedback",
     // パネル1（開始）
     "作業を始める":"Get started","どちらから始めますか？":"How would you like to start?",
     "🆕 新規に始める":"🆕 Start new","📂 既存の作業を再開する":"📂 Resume existing work","📚 複数プロジェクトを横断で見る":"📚 Browse projects as a corpus",

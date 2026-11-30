@@ -110,6 +110,8 @@ details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
 .tybadge.root{background:#e7eef0;color:#37606e}
 .tybadge.affix{background:#f1e7f0;color:#7a4f72}
 .tybadge.clitic{background:var(--accent-soft);color:var(--accent-ink)}
+.allo-edit{margin:.5em 0;padding:.4em .6em;border:1px solid var(--line);border-radius:6px}
+.allo-edit summary{cursor:pointer}.allo-edit[open]>*+*{margin-top:.5em}.allo-choices{display:flex;flex-wrap:wrap;gap:4px 12px}
 #anDict .dhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 #anDict .dhw{font-family:var(--ipa);font-size:24px;font-weight:700;color:var(--accent-ink)}
 #anDict .ddef{width:100%;min-height:52px;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:14px;font-family:var(--ipa);resize:vertical;margin:4px 0 10px}
@@ -1263,7 +1265,7 @@ $('projInput').addEventListener('change',async ev=>{
     refreshTierUI();
     idRule=validIdRule(p.idRule)?p.idRule:null;syncIdRule();
     ignoredMiss=(p.ignoredMiss||[]).map(g=>({t0:+g.t0,t1:+g.t1}));
-    lexicon={...p.lexicon};entryDefinitions={...p.entryDefinitions};
+    lexicon={...p.lexicon};entryDefinitions={...p.entryDefinitions};headRules=readHeadRules(p.headRules);
     migrateFormDefinitions(lexicon,entryDefinitions);
     sessionId=(typeof p.sessionId==='string'&&p.sessionId)?p.sessionId:newSessionId();
     applyProjPalette(p.palette);   // 保存されたパレット構成を復元し、パレットは畳んだ状態で待機させる
@@ -1630,7 +1632,7 @@ async function loadFile(f){
     view={t0:0,t1:Math.min(15,env.dur)};
     viewSpeaker='';speakers=['A'];activeSpk='A';renderSpkBar();
     idRule=null;syncIdRule();
-    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};anSel=null;afterSegChange();
+    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};headRules=Object.create(null);anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();   // ガイドフロー：新規→自動区切りへ／既存再開→.json・.eaf 読み込みへ誘導
     markSaved();     // 読み込み直後を「保存済み」基準に
@@ -1671,7 +1673,7 @@ async function loadFiles(fileList){
     view={t0:0,t1:Math.min(15,env.dur)};
     renderSpkBar();
     idRule=null;syncIdRule();
-    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};anSel=null;afterSegChange();
+    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};headRules=Object.create(null);anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();
     markSaved();   // 読み込み直後を「保存済み」基準に
@@ -2158,7 +2160,7 @@ function updateInfo(){
 // 現在の状態が基準と違えば「未保存」とみなす（個々の編集箇所をフックせずに済む堅牢な方式）
 let savedSnap='';
 function workSnapshot(){
-  try{return JSON.stringify({idRule,mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions});}catch(e){return '';}
+  try{return JSON.stringify({idRule,mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions,headRules});}catch(e){return '';}
 }
 function markSaved(){savedSnap=workSnapshot();if(typeof wsRenderTabs==='function')try{wsRenderTabs()}catch(e){}}   // 保存／読み込みの直後に呼ぶ＝この状態を「保存済み」基準にする
 function isDirty(){
@@ -2187,7 +2189,7 @@ function wsBlank(){
     wavFile:null,wavInfo:null,env:null,multiCh:false,tracks:[],speakers:['A'],activeSpk:'A',
     segs:[],sel:-1,view:{t0:0,t1:1},missed:[],ignoredMiss:[],cursorT:null,
     mainTextName:'text',customPreset:null,glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
-    page:0,viewLayer:'all',viewSpeaker:'',ctxLayer:'text',lexicon:{},entryDefinitions:{},sessionId:'',savedSnap:'',startMode:null,
+    page:0,viewLayer:'all',viewSpeaker:'',ctxLayer:'text',lexicon:{},entryDefinitions:{},headRules:{},sessionId:'',savedSnap:'',startMode:null,
     playerSrc:'',
     ui:{cardFile:false,cardSeg:true,cardBrand:false,startChooser:false,startFlow:true,resumeStep2:true,
         flowMsg:'',wavName:'未選択',wavOk:false,waveMin:false}};
@@ -2203,7 +2205,7 @@ function wsCapture(){
   Object.assign(w,{idRule,wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
     segs,sel,view,missed,ignoredMiss,cursorT,
     mainTextName,customPreset,glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
-    page,viewLayer,viewSpeaker,ctxLayer,lexicon,entryDefinitions,sessionId,savedSnap,startMode,
+    page,viewLayer,viewSpeaker,ctxLayer,lexicon,entryDefinitions,headRules,sessionId,savedSnap,startMode,
     playerSrc:($('player')?$('player').src:'')});
   w.ui={cardFile:$('cardFile').classList.contains('hidden'),
     cardSeg:$('cardSeg').classList.contains('hidden'),
@@ -2217,7 +2219,7 @@ function wsCapture(){
 }
 function wsSnapshotOf(w){
   try{return JSON.stringify({idRule:w.idRule,mainTextName:w.mainTextName,customPreset:w.customPreset,glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
-    tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon,entryDefinitions:w.entryDefinitions});}catch(e){return '';}
+    tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon,entryDefinitions:w.entryDefinitions,headRules:w.headRules});}catch(e){return '';}
 }
 function wsIsDirty(w,i){
   if(i===wsCur)return isDirty();
@@ -2241,7 +2243,7 @@ function wsActivate(i,skipCapture){
   applyMorphSeps(w.mseps); if(typeof syncMorphSepInput==='function')try{syncMorphSepInput()}catch(e){}
   applyBdrSeps(w.bseps); if(typeof syncBdrSepInput==='function')try{syncBdrSepInput()}catch(e){}
   page=w.page||0; viewSpeaker=w.viewSpeaker||''; viewLayer=w.viewLayer||'all'; ctxLayer=w.ctxLayer||'text';
-  lexicon=w.lexicon||{};entryDefinitions=w.entryDefinitions||{}; sessionId=w.sessionId||''; savedSnap=w.savedSnap||''; startMode=w.startMode||null;
+  lexicon=w.lexicon||{};entryDefinitions=w.entryDefinitions||{};headRules=w.headRules||Object.create(null); sessionId=w.sessionId||''; savedSnap=w.savedSnap||''; startMode=w.startMode||null;
   drag=null; pend=null; anIndexCache=null; anSel=null;
   if(typeof corpusRecs!=='undefined')corpusRecs=null;
   // ---- UI 復元 ----
@@ -4804,7 +4806,7 @@ $('dlProj').addEventListener('click',()=>{
   const palette={keep:[...palKeep],made:palMade.slice(),freq:palFreq,keys:palKeysMap};   // パレット構成も一緒に保存（再開時に復元）
   if(!sessionId)sessionId=newSessionId();
   const audio=env?{name:(wavFile?wavFile.name:''),dur:+env.dur.toFixed(3),rate:(wavInfo?wavInfo.rate:0),bytes:(wavFile?wavFile.size:0)}:null;
-  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions,palette},multi),null,1),'application/json');
+  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions,headRules,palette},multi),null,1),'application/json');
   markSaved();   // プロジェクト保存＝この状態を「保存済み」基準に
 });
 // ヘッダーの保存バー（隠した書き出しカードと同じ処理を呼ぶ）
@@ -4839,6 +4841,7 @@ $('dlZip').addEventListener('click',async()=>{
 
 /* ====================== 分析・辞書タブ ====================== */
 let lexicon={};  // Definitions from older projects, keyed by form only.
+let headRules=Object.create(null);
 let entryDefinitions={};  // JSON-encoded [form, gloss] -> definition.
 function entryKey(form,gloss){return JSON.stringify([form,gloss]);}
 // Keep ambiguous legacy definitions as unassigned notes instead of copying them
@@ -4900,7 +4903,7 @@ function activateDictionary(project,sources){
 }
 function newDictionary(){
   if(!canReplaceDictionary())return;
-  activateDictionary({title:'',definitions:Object.create(null),entryDefinitions:{},dirty:false},[]);
+  activateDictionary({title:'',definitions:Object.create(null),entryDefinitions:{},headRules:Object.create(null),dirty:false},[]);
   $('corpusInput').click();
 }
 function closeDictionary(){
@@ -4921,11 +4924,11 @@ function saveDictionary(){
       const f=holder.file;
       audio.push({speaker,name:f.name,size:f.size});blobs.push(f);
     }
-    return {name:c.name,audio,project:{...c.raw,sessionId:c.sessionId,lexicon:c.lexicon,entryDefinitions:c.entryDefinitions,
+    return {name:c.name,audio,project:{...c.raw,sessionId:c.sessionId,lexicon:c.lexicon,entryDefinitions:c.entryDefinitions,headRules:c.headRules,
       segs:c.segs.map((s,i)=>({...c.raw.segs[i],...s}))}};
   });
-  const {title,definitions,entryDefinitions}=dictionaryProject;
-  const manifest=new TextEncoder().encode(JSON.stringify({title,definitions,entryDefinitions,sources}));
+  const {title,definitions,entryDefinitions,headRules}=dictionaryProject;
+  const manifest=new TextEncoder().encode(JSON.stringify({title,definitions,entryDefinitions,headRules,sources}));
   const header=new Uint8Array(12);
   header.set(new TextEncoder().encode('BLTDICT1'));
   new DataView(header.buffer).setUint32(8,manifest.length,true);
@@ -4963,7 +4966,7 @@ async function readDictionary(file){
   if(offset!==file.size)throw invalid();
   if(m.entryDefinitions!=null&&(typeof m.entryDefinitions!=='object'||Array.isArray(m.entryDefinitions)||
       Object.values(m.entryDefinitions).some(v=>typeof v!=='string')))throw invalid();
-  const project={title:m.title,definitions:{...m.definitions},entryDefinitions:{...m.entryDefinitions},dirty:false};
+  const project={title:m.title,definitions:{...m.definitions},entryDefinitions:{...m.entryDefinitions},headRules:readHeadRules(m.headRules),dirty:false};
   migrateFormDefinitions(project.definitions,project.entryDefinitions,sources);
   return {sources,project};
 }
@@ -4994,7 +4997,7 @@ function wsAsSession(w,i){
     sessionId:(live?sessionId:w.sessionId)||('ws:'+w.n),
     segs:sg, tiersDef:live?tiersDef:w.tiersDef, morphSrc:live?morphSrc:w.morphSrc,
     morphSeps:live?morphSeps.slice():[...(w.mseps||'-=+')], bdrSeps:live?bdrSeps.slice():[...(w.bseps||'.。!?！？')],
-    speakers:live?speakers:w.speakers, lexicon:live?lexicon:w.lexicon,entryDefinitions:live?entryDefinitions:w.entryDefinitions,
+    speakers:live?speakers:w.speakers, lexicon:live?lexicon:w.lexicon,entryDefinitions:live?entryDefinitions:w.entryDefinitions,headRules:live?headRules:w.headRules,
     multiCh:live?multiCh:w.multiCh, live:true, wsIndex:i, wav:null, tracks:{}};
   const wi=live?wavInfo:w.wavInfo;
   if(sess.multiCh)(live?tracks:(w.tracks||[])).forEach(t=>{if(t.spk&&t.wavInfo)sess.tracks[t.spk]={file:t.file,info:t.wavInfo}});
@@ -5035,16 +5038,48 @@ function buildCorpusRecs(){
   return corpusRecs;
 }
 
-// 形態素ごとの {form, head, type, gloss, pos} を返す
+function dictionaryForms(s,ms){
+  const norm=x=>String(x??'').trim().replace(SEP_LEAD_G,'').replace(EOS_TRIM,'');
+  const heads=ms.map(norm);
+  const tv=s.tv||{};
+  // Use only an aligned underlying-form annotation. UDL may also be BLT's
+  // segmentation source; recover surface forms only when word boundaries align.
+  const names=['udl','underlying','基底形'];
+  for(const name of names){
+    const v=tv[name+'@'+s.spk]??tv[name];
+    if(!v)continue;
+    const words=typeof v==='string'?morphSplit(v):null;
+    const bases=Array.isArray(v)?v.map(norm):words?.flat().map(norm);
+    if(!bases||bases.length!==ms.length||!bases.some(Boolean))continue;
+    const surface=morphSplit(s.text);
+    const aligned=words&&surface.length===words.length&&surface.every((w,i)=>w.length===words[i].length);
+    if(words&&!aligned){
+      if(!hasExplicitMorphs(s)||words.length!==surface.length)continue;
+      let offset=0;
+      const alignedMorphs=words.every((w,i)=>{
+        const part=heads.slice(offset,offset+w.length).join('');
+        offset+=w.length;
+        return part===surface[i].map(norm).join('');
+      });
+      if(!alignedMorphs)continue;
+    }
+    if(aligned&&heads.every((f,i)=>f===bases[i])){
+      return {heads:surface.flat().map(norm),bases,surface:surface.flat()};
+    }
+    return {heads,bases,surface:ms};
+  }
+  return {heads,bases:[],surface:ms};
+}
 function morphInfo(s){
   const ms=flatMorphs(s), before=morphDelims(s);
   const gl=(s.tv||{}).gloss||[], po=(s.tv||{}).pos||[];
+  const forms=dictionaryForms(s,ms);
   return ms.map((m,i)=>{
     let d='';
     const pre=String(m).match(SEP_HEAD_CAP);
     if(pre)d=pre[1]; else {const b=before[i]||''; const mm=b.match(SEP_TRAIL); d=mm?mm[1]:''}
     // head＝辞書見出し：語頭の分割記号（- = +）と語末の文末記号（. 。 ! ? など）を除いた形（例: "=ca." → "ca"）
-    return {form:m, head:String(m).replace(SEP_LEAD_G,'').replace(EOS_TRIM,''), type:d==='='?'clitic':d==='-'?'affix':'root',
+    return {form:m,surface:forms.surface[i],head:forms.heads[i],base:forms.bases[i]||'', type:d==='='?'clitic':d==='-'?'affix':'root',
       gloss:String(gl[i]??'').trim(), pos:po[i]||'', i};
   });
 }
@@ -5055,13 +5090,33 @@ function buildAnalysis(){
   // コーパス読込中はセッション横断（各セッション自身の規則で切り出し済みの平坦化ビュー）を数える
   const recs=corpusOn()?(corpusRecs||buildCorpusRecs()).map((r,ri)=>({s:r.s,si:ri,info:r.info,before:r.before,sess:r.sess}))
                        :segs.map((s,si)=>({s,si,info:morphInfo(s),before:morphDelims(s)}));
+  // An unannotated occurrence can inherit a base only when all annotated
+  // occurrences of the same surface and gloss agree across the loaded sources.
+  const knownBases=new Map();
+  for(const {info} of recs)for(const mi of info){
+    if(!mi.head||!mi.base||!mi.gloss)continue;
+    const key=entryKey(mi.head,mi.gloss);
+    if(!knownBases.has(key))knownBases.set(key,mi.base);
+    else if(knownBases.get(key)!==mi.base)knownBases.set(key,null);
+  }
   recs.forEach(({s,si,info,before,sess})=>{
     nMorph+=info.length;
     info.forEach((mi,k)=>{
       if(!mi.head)return;
-      const key=entryKey(mi.head,mi.gloss);
-      const e=idx[key]||(idx[key]={key,head:mi.head,gloss:mi.gloss,sources:new Set(),count:0,types:{},glosses:Object.create(null),poss:Object.create(null),occ:[]});
-      if(sess)e.sources.add(sess);
+      const base=mi.gloss&&mi.base||mi.head;
+      const inferred=mi.base?base:knownBases.get(entryKey(mi.head,mi.gloss))||base;
+      const localRule=mappedHead(sess?sess.headRules:headRules,mi.head,mi.gloss,base,inferred);
+      const local=localRule??inferred;
+      const basis=dictionaryProject?(localRule??base):base;
+      const head=mappedHead(dictionaryProject?.headRules,mi.head,mi.gloss,basis,local)??local;
+      const key=entryKey(head,mi.gloss);
+      const e=idx[key]||(idx[key]={key,head,forms:Object.create(null),bases:new Set(),tokens:new Set(),gloss:mi.gloss,sources:new Map(),count:0,types:{},glosses:Object.create(null),poss:Object.create(null),occ:[]});
+      e.forms[mi.head]=(e.forms[mi.head]||0)+1;
+      e.bases.add(basis);e.tokens.add(JSON.stringify([mi.head,mi.gloss,basis]));
+      if(sess){
+        if(!e.sources.has(sess))e.sources.set(sess,new Set());
+        const names=e.sources.get(sess);names.add(local);names.add(mi.head);
+      }
       e.count++; e.types[mi.type]=(e.types[mi.type]||0)+1;
       if(mi.gloss)e.glosses[mi.gloss]=(e.glosses[mi.gloss]||0)+1;
       if(mi.pos){e.poss[mi.pos]=(e.poss[mi.pos]||0)+1;posSet.add(mi.pos)}
@@ -5106,7 +5161,7 @@ function renderIndex(){
   let list=Object.values(a.idx).filter(e=>{
     if(ty!=='all'&&dominantType(e)!==ty)return false;
     if(po!=='all'&&!e.poss[po])return false;
-    if(q){const gls=Object.keys(e.glosses).join(' ').toLowerCase();if(!e.head.toLowerCase().includes(q)&&!gls.includes(q))return false}
+    if(q){const gls=Object.keys(e.glosses).join(' ').toLowerCase();if(!e.head.toLowerCase().includes(q)&&!Object.keys(e.forms).some(f=>f.toLowerCase().includes(q))&&!gls.includes(q))return false}
     return true;
   });
   const byFreq=(x,y)=>y.count-x.count||x.head.localeCompare(y.head);
@@ -5119,10 +5174,90 @@ function renderIndex(){
     const dt=dominantType(e), gl=e.gloss||'グロス未入力';
     return '<div class="anrow'+(e.key===anSel?' cur':'')+'" data-h="'+escHtml(e.head)+'" data-entry="'+escHtml(e.key)+'">'
       +'<span class="tybadge '+dt+'">'+TYLABEL[dt]+'</span>'
-      +'<span class="mh">'+escHtml(e.head)+'</span>'
+      +'<span class="mh">'+escHtml(e.head)+(formSummary(e.forms,e.head)?' <small>〔'+escHtml(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span>'
       +'<span class="gl">'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
   }).join('')||'<div class="note" style="padding:10px">該当なし</div>';
 }
+// A manual rule applies to a dictionary head within one gloss. A token-specific
+// rule also records its annotated base, so conflicting analyses stay distinct.
+function mappedHead(rules,form,gloss,base,inferred){
+  if(!rules)return;
+  return rules[JSON.stringify([form,gloss,base])]??rules[entryKey(base,gloss)]
+    ??(inferred!==base?rules[entryKey(inferred,gloss)]:undefined);
+}
+function readHeadRules(value){
+  const out=Object.create(null);
+  for(const [key,head] of Object.entries(value||{})){
+    try{
+      const fields=JSON.parse(key);
+      if(Array.isArray(fields)&&[2,3].includes(fields.length)&&fields.every(f=>typeof f==='string')&&typeof head==='string'&&head.trim())out[key]=head;
+    }catch(_){continue;}
+  }
+  return out;
+}
+function formSummary(forms,head){
+  return Object.keys(forms).filter(f=>f!==head).map(f=>f+' ('+forms[f]+')').join('、');
+}
+function allomorphPanel(e){
+  const summary=formSummary(e.forms,e.head);
+  const label=summary?'<div><b>異形態</b> '+escHtml(summary)+'</div>':'';
+  if(!e.gloss||corpusOn()&&!dictionaryProject)return label;
+  const candidates=Object.values(anIndexCache.idx).filter(other=>other.gloss===e.gloss&&other!==e);
+  const rules=dictionaryProject?.headRules||headRules;
+  const reset=Object.keys(rules).some(key=>JSON.parse(key)[1]===e.gloss);
+  if(!summary&&!candidates.length&&!reset)return label;
+  const heads=new Set([e.head,...Object.keys(e.forms)]);
+  for(const candidate of candidates)heads.add(candidate.head);
+  const options=[...heads].map(f=>'<option value="'+escHtml(f)+'">'+escHtml(f)+'</option>').join('');
+  const variants=Object.keys(e.forms).filter(f=>f!==e.head);
+  const detach=variants.length?'<div><select id="alloSeparate" aria-label="異形態">'+variants.map(f=>'<option value="'+escHtml(f)+'">'+escHtml(f)+'</option>').join('')
+    +'</select> <button type="button" id="alloDetach">この形を別見出しに戻す</button></div>':'';
+  const choices=candidates.map(other=>'<label><input type="checkbox" data-join="'+escHtml(other.key)+'"> '
+    +escHtml(other.head)+' <small>'+escHtml(Object.keys(other.poss).join(' / '))+' ('+other.count+')</small></label>').join(' ');
+  return label+'<details class="allo-edit"><summary><span>異形態・主見出しの設定</span>'
+    +(choices?' <small>（<span>同じグロスの候補</span> '+candidates.length+'）</small>':'')+'</summary>'
+    +'<label>主見出し <select id="alloMain">'+options+'</select></label>'
+    +(choices?'<div><b>同じグロスの候補</b><div class="allo-choices">'+choices+'</div></div>':'')
+    +'<button id="alloApply" type="button">この主見出しにまとめる</button>'
+    +(reset?' <button id="alloReset" type="button">このグロスの手動指定を解除</button>':'')+detach+'</details>';
+}
+function applyHeadChoice(e,action){
+  const cache=anIndexCache;
+  const rules=dictionaryProject?.headRules||headRules;
+  const main=action==='detach'?$('alloSeparate').value:action==='reset'?e.head:$('alloMain').value;
+  if(action==='detach'){
+    for(const id of e.tokens)if(JSON.parse(id)[0]===main)rules[id]=main;
+    rules[entryKey(main,e.gloss)]=main;
+  }else if(action==='reset'){
+    for(const key of Object.keys(rules))if(JSON.parse(key)[1]===e.gloss)delete rules[key];
+  }else{
+    const chosen=[e,...Array.from($('anDict').querySelectorAll('[data-join]:checked'),el=>cache.idx[el.dataset.join])];
+    const mainGroup=cache.idx[entryKey(main,e.gloss)];
+    if(mainGroup&&!chosen.includes(mainGroup))chosen.push(mainGroup);
+    const definitions=dictionaryProject?.entryDefinitions||entryDefinitions;
+    const mainKey=entryKey(main,e.gloss);
+    if(!Object.hasOwn(definitions,mainKey)){
+      const edited=[...new Set(chosen.map(g=>definitions[g.key]).filter(v=>v!=null))];
+      if(edited.length)definitions[mainKey]=edited.join(' ／ ');
+    }
+    for(const group of chosen){
+      for(const basis of group.bases)rules[entryKey(basis,e.gloss)]=main;
+      for(const key of group.tokens)rules[key]=main;
+      for(const form of Object.keys(group.forms)){
+        const formKey=entryKey(form,e.gloss);
+        if(!cache.idx[formKey]||chosen.includes(cache.idx[formKey]))rules[formKey]=main;
+      }
+      rules[group.key]=main;
+    }
+  }
+  if(dictionaryProject)dictionaryChanged();else wsRenderTabs();
+  anSel=null;
+  refreshAnalysis();
+  const idx=anIndexCache.idx;
+  const target=idx[entryKey(main,e.gloss)]||Object.values(idx).find(row=>row.gloss===e.gloss&&Object.hasOwn(row.forms,Object.keys(e.forms)[0]));
+  if(target)renderDict(target.key);
+}
+
 function renderDict(key){
   anSel=key;
   document.querySelectorAll('#anIndex .anrow').forEach(r=>r.classList.toggle('cur',r.dataset.entry===key));
@@ -5155,13 +5290,30 @@ function renderDict(key){
       : '<div style="display:flex;align-items:baseline;gap:8px"><label class="note">語義（辞書用・自由に編集可）</label>'
         +'<button type="button" id="anDefReset" class="rowbtn" title="この欄をgloss層の値で上書きします">↺ glossから取り込み直す</button>'
         +'<span class="note" style="margin-left:auto;color:var(--done)">※ここの編集は gloss層には反映されません（辞書だけに保存）</span></div>'
-        +'<textarea class="ddef" id="anDef" placeholder="この形態素の語義・説明を記入（既定は gloss層から取り込み）">'+escHtml(entryDefinitions[key]??glossDefault(e))+'</textarea>')
-    +legacyDefinitionNote(e)
+        +'<textarea class="ddef" id="anDef" placeholder="この形態素の語義・説明を記入（既定は gloss層から取り込み）">'+escHtml(groupedDefinition(entryDefinitions,e,Object.keys(e.forms))??glossDefault(e))+'</textarea>')
+    +allomorphPanel(e)+legacyDefinitionNote(e)
     +(dictionaryProject?'<label for="dictDefinition">辞書の代表語義</label>'
       +'<textarea class="ddef" id="dictDefinition"></textarea><button type="button" class="rowbtn" id="dictInherit">資料の語義に戻す</button>':'')
     +'<div class="note" style="margin-bottom:5px"><b>用例（'+e.occ.length+'）</b></div>';
   html+=e.occ.map(o=>exampleHtml(o.si,o.k)).join('');
   $('anDict').innerHTML=html;
+  if($('alloApply')){
+    const choices=$('anDict').querySelectorAll('[data-join]');
+    $('alloMain').onchange=()=>{
+      const selected=entryKey($('alloMain').value,e.gloss);
+      for(const choice of choices){
+        if(choice.disabled)choice.checked=choice.dataset.wasChecked==='true';
+        choice.disabled=choice.dataset.join===selected;
+        if(choice.disabled){
+          choice.dataset.wasChecked=String(choice.checked);
+          choice.checked=true;
+        }
+      }
+    };
+    $('alloApply').onclick=()=>applyHeadChoice(e,'group');
+  }
+  if($('alloDetach'))$('alloDetach').onclick=()=>applyHeadChoice(e,'detach');
+  if($('alloReset'))$('alloReset').onclick=()=>applyHeadChoice(e,'reset');
   if(dictionaryProject){
     const input=$('dictDefinition');input.value=corpusDef(e);
     $('dictInherit').disabled=!Object.hasOwn(dictionaryProject.entryDefinitions,key);
@@ -5184,6 +5336,12 @@ function curateVariant(key,field,matchVal,newVal){
     const s=recs?recs[o.si].s:segs[o.si], sess=recs?recs[o.si].sess:null;
     const tv=s.tv||(s.tv={}), arr=tv[field]||(tv[field]=[]);
     if((field==='gloss'?String(arr[o.k]??'').trim():String(arr[o.k]||''))===matchVal){
+      if(dictionaryProject&&sess&&field==='gloss'&&newVal){
+        const mi=recs[o.si].info[o.k], base=mi.base||mi.head;
+        const sourceHead=mappedHead(sess.headRules,mi.head,matchVal,base,base);
+        const newId=JSON.stringify([mi.head,newVal,base]);
+        if(sourceHead&&!Object.hasOwn(sess.headRules,newId))sess.headRules[newId]=sourceHead;
+      }
       arr[o.k]=newVal; n++;
       const name=sess?sess.name:'（このプロジェクト）'; per[name]=(per[name]||0)+1;
       if(sess){sess.dirty=true; if(!sess.live)imp=true;}   // imp＝読み込んだ.json複製に触れた（修正版保存が必要）
@@ -5191,7 +5349,18 @@ function curateVariant(key,field,matchVal,newVal){
   });
   if(n&&field==='gloss'){
     const next=entryKey(e.head,newVal);
-    const stores=recs?[...e.sources].map(s=>s.entryDefinitions):[entryDefinitions];
+    const stores=recs?[...e.sources.keys()].map(s=>s.entryDefinitions):[entryDefinitions];
+    const ruleSets=dictionaryProject?[dictionaryProject.headRules]:recs?[...e.sources.keys()].map(s=>s.headRules):[headRules];
+    if(newVal)for(const rules of ruleSets){
+      for(const [id,main] of Object.entries(rules)){
+        const parts=JSON.parse(id);
+        if(parts[1]===e.gloss&&main===e.head){
+          parts[1]=newVal;
+          const newId=JSON.stringify(parts);
+          if(!Object.hasOwn(rules,newId))rules[newId]=main;
+        }
+      }
+    }
     if(dictionaryProject)stores.push(dictionaryProject.entryDefinitions);
     for(const store of stores){
       if(key===next||!Object.hasOwn(store,key))continue;
@@ -5263,7 +5432,7 @@ function exampleHtml(si,hitK){
   info.forEach((mi,k)=>{
     const wb=k===0||/[\s=]/.test(before[k]||'');
     if(wb){if(cur)html+='<div class="w">'+cur+'</div>';cur=''}
-    cur+='<div class="c'+(k===hitK?' hit':'')+'"><div class="m">'+escHtml(mi.form)+'</div><div class="g">'+escHtml(mi.gloss||'')+'</div></div>';
+    cur+='<div class="c'+(k===hitK?' hit':'')+'"><div class="m">'+escHtml(mi.surface)+'</div><div class="g">'+escHtml(mi.gloss||'')+'</div></div>';
   });
   if(cur)html+='<div class="w">'+cur+'</div>';
   html+='</div>';
@@ -5307,7 +5476,7 @@ function corpusAddProject(name,p,target=corpus){
     tiersDef:tiers, morphSrc:(typeof p.morphSrc==='string'?p.morphSrc:'text'),
     morphSeps:Array.isArray(p.morphSeps)?p.morphSeps.slice():[...String(p.morphSeps||'-=+')],
     bdrSeps:Array.isArray(p.bdrSeps)?p.bdrSeps.slice():[...String(p.bdrSeps||'.。!?！？')],
-    lexicon:{...p.lexicon},entryDefinitions:{...p.entryDefinitions},
+    lexicon:{...p.lexicon},entryDefinitions:{...p.entryDefinitions},headRules:readHeadRules(p.headRules),
     audio:(p.audio&&typeof p.audio==='object')?p.audio:null,
     multiCh:!!p.multiCh, trackFiles:Array.isArray(p.trackFiles)?p.trackFiles:[],
     wav:null, tracks:Object.create(null),   // 添付されたWAV（辞書ZIPの音声切り出しに使う。単一=wav / 複数ch=tracks[話者]）
@@ -5345,7 +5514,7 @@ $('corpusSessions').addEventListener('click',e=>{
   if(sv){
     const c=corpus[+sv.dataset.save]; if(!c)return;
     const out=Object.assign({},c.raw,{sessionId:(c.sessionId&&!c.sessionId.startsWith('file:'))?c.sessionId:newSessionId(),
-      segs:c.segs, lexicon:c.lexicon,entryDefinitions:c.entryDefinitions});
+      segs:c.segs, lexicon:c.lexicon,entryDefinitions:c.entryDefinitions,headRules:c.headRules});
     dl(c.name+'_project.json',JSON.stringify(out,null,1),'application/json');
     c.dirty=false; corpusRenderSessions();
     return;
@@ -5680,22 +5849,22 @@ function dictData(){
         return {i, clip:sp?.info?prefix+'.wav':'',
           sess:rec.sess.name, id:s.id, spk:s.spk||'',
           t0:+(+s.t0).toFixed(3), t1:+(+s.t1).toFixed(3), text:s.text||'', trans:s.note||'',
-          morphs:rec.info.map(m=>m.form), gloss:rec.info.map(m=>m.gloss),
+          morphs:rec.info.map(m=>m.surface), gloss:rec.info.map(m=>m.gloss),
           wb:rec.info.map((m,k)=>k===0||/[\s=]/.test(rec.before[k]||''))};
       })
     : segs.map((s,i)=>{
         const info=morphInfo(s), before=morphDelims(s);
         return {i, clip:base+'_'+String(i+1).padStart(3,'0')+'.wav', id:s.id, spk:s.spk||'',
           t0:+s.t0.toFixed(3), t1:+s.t1.toFixed(3), text:s.text||'', trans:s.note||'',
-          morphs:info.map(m=>m.form), gloss:info.map(m=>m.gloss),
+          morphs:info.map(m=>m.surface), gloss:info.map(m=>m.gloss),
           wb:info.map((m,k)=>k===0||/[\s=]/.test(before[k]||''))};
       });
   const entries=Object.values(a.idx).map(e=>({
-    key:e.key,head:e.head,gloss:e.gloss, type:dominantType(e), types:Object.keys(e.types),
+    key:e.key,head:e.head,gloss:e.gloss,forms:e.forms, type:dominantType(e), types:Object.keys(e.types),
     count:e.count, pos:dominantPos(e),
     poss:Object.entries(e.poss).sort((x,y)=>y[1]-x[1]).map(([p,n])=>[p,n]),
     glosses:Object.entries(e.glosses).sort((x,y)=>y[1]-x[1]).map(([g,n])=>[g,n]),
-    def:(corpusOn()?corpusDef(e):(entryDefinitions[e.key]??glossDefault(e))),
+    def:(corpusOn()?corpusDef(e):(groupedDefinition(entryDefinitions,e,Object.keys(e.forms))??glossDefault(e))),
     occ:e.occ.map(o=>[o.si,o.k])
   })).sort((x,y)=>y.count-x.count||x.head.localeCompare(y.head));
   return {title:base, generated:new Date().toISOString().slice(0,10),
@@ -5704,15 +5873,24 @@ function dictData(){
     stats:a.stats, records, entries};
 }
 // コーパスの語義: セッションごとの記述を集め、食い違うときは出典つきで併記する（勝手に1つへ潰さない）
+function groupedDefinition(store,e,forms){
+  if(Object.hasOwn(store,e.key))return store[e.key];
+  const values=new Set();
+  for(const f of forms){
+    const d=store[entryKey(f,e.gloss)];
+    if(d!=null)values.add(d);
+  }
+  return values.size?[...values].join(' ／ '):undefined;
+}
 function sourceDefinitions(e){
-  return [...e.sources].map(s=>({n:s.name,v:s.entryDefinitions[e.key]})).filter(d=>d.v);
+  return [...e.sources].map(([s,forms])=>({n:s.name,v:groupedDefinition(s.entryDefinitions,e,forms)})).filter(d=>d.v);
 }
 function legacyDefinitionNote(e){
   const notes=[];
   function add(name,legacy){
     if(legacy&&Object.hasOwn(legacy,e.head)&&legacy[e.head])notes.push(escHtml(name)+' '+escHtml(legacy[e.head]));
   }
-  if(corpusOn()){for(const source of e.sources)add(source.name,source.lexicon);}
+  if(corpusOn()){for(const source of e.sources.keys())add(source.name,source.lexicon);}
   else add('',lexicon);
   if(dictionaryProject)add('',dictionaryProject.definitions);
   return notes.length?'<div class="note"><b>旧版の語義（グロス未指定）</b><br>'+notes.join('<br>')+'</div>':'';
@@ -5792,6 +5970,7 @@ function renderDetail(h){sel=h;var e=null;for(var j=0;j<D.entries.length;j++)if(
   var html='<div class="dhw">'+esc(e.head)+' <small>'+esc(e.gloss||'グロス未入力')+'</small></div>'
     +'<div class="dmeta">'+e.types.map(function(t){return TY[t]}).join('・')+' / '+e.count+'例'
       +((e.poss&&e.poss.length)?' / 品詞: '+e.poss.map(function(p){return esc(p[0])+'（'+p[1]+'）'}).join('　'):(e.pos?' / 品詞: '+esc(e.pos):''))+'</div>'
+    +(Object.keys(e.forms).some(f=>f!==e.head)?'<div class="dmeta"><b>異形態</b> '+Object.keys(e.forms).filter(f=>f!==e.head).map(f=>esc(f)+' ('+e.forms[f]+')').join('、')+'</div>':'')
     +'<div class="ddef">'+esc(e.def||'')+'</div>'
     +'<div class="dmeta"><b>gloss層:</b> '+(gl||'（なし）')+'</div>'
     +'<div class="dmeta"><b>用例（'+e.occ.length+'）</b></div>';
@@ -5802,10 +5981,10 @@ function renderDetail(h){sel=h;var e=null;for(var j=0;j<D.entries.length;j++)if(
   document.getElementById('detail').innerHTML=html}
 function renderIdx(){var q=document.getElementById('q').value.trim().toLowerCase(),ty=document.getElementById('ty').value,so=document.getElementById('so').value;
   var list=D.entries.filter(function(e){if(ty!=='all'&&e.type!==ty)return false;
-    if(q){var g=e.glosses.map(function(x){return x[0]}).join(' ').toLowerCase();if(e.head.toLowerCase().indexOf(q)<0&&g.indexOf(q)<0&&String(e.def||'').toLowerCase().indexOf(q)<0)return false}return true});
+    if(q){var g=e.glosses.map(function(x){return x[0]}).join(' ').toLowerCase();if(e.head.toLowerCase().indexOf(q)<0&&!Object.keys(e.forms).some(f=>f.toLowerCase().includes(q))&&g.indexOf(q)<0&&String(e.def||'').toLowerCase().indexOf(q)<0)return false}return true});
   if(so==='alpha')list.sort(function(a,b){return a.head.localeCompare(b.head)});
   else if(so==='type')list.sort(function(a,b){return (TO[a.type]-TO[b.type])||b.count-a.count});
-  document.getElementById('idx').innerHTML=list.map(function(e){return '<div class="row'+(e.key===sel?' cur':'')+'" data-h="'+esc(e.key)+'"><span class="tb '+e.type+'">'+TY[e.type]+'</span><span class="h">'+esc(e.head)+'</span><span class="g">'+esc(e.gloss||'グロス未入力')+'</span><span class="c">'+e.count+'</span></div>'}).join('')||'<div style="padding:10px;color:var(--muted)">該当なし</div>'}
+  document.getElementById('idx').innerHTML=list.map(function(e){return '<div class="row'+(e.key===sel?' cur':'')+'" data-h="'+esc(e.key)+'"><span class="tb '+e.type+'">'+TY[e.type]+'</span><span class="h">'+esc(e.head)+(Object.keys(e.forms).some(f=>f!==e.head)?' <small>〔'+esc(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span><span class="g">'+esc(e.gloss||'グロス未入力')+'</span><span class="c">'+e.count+'</span></div>'}).join('')||'<div style="padding:10px;color:var(--muted)">該当なし</div>'}
 document.getElementById('idx').addEventListener('click',function(e){var r=e.target.closest('.row');if(r)renderDetail(r.getAttribute('data-h'))});
 ['q','ty'].forEach(function(id){document.getElementById(id).addEventListener('input',renderIdx)});
 document.getElementById('so').addEventListener('change',renderIdx);
@@ -6350,6 +6529,8 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "この形を別見出しに戻す":"Separate this form","異形態":"Allomorphs","異形態・主見出しの設定":"Group allomorphs and choose the headword","主見出し":"Headword",
+    "同じグロスの候補":"Candidates with the same gloss","この主見出しにまとめる":"Group under this headword","このグロスの手動指定を解除":"Reset manual groups for this gloss",
     "形とグロスの組み合わせごとに表示します。":"Each entry represents a form and gloss pair.",
     "旧版の語義（グロス未指定）":"Legacy definition (gloss unspecified)","グロス未入力":"No gloss",
     "辞書プロジェクト":"Dictionary project",

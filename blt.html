@@ -999,6 +999,7 @@ html[data-skin="tech"] .tierchip,html[data-skin="tech"] .spkchip,html[data-skin=
     <div id="anCols">
       <div id="anIndexCol">
         <h2>形態素リスト</h2>
+        <div class="note" style="margin-bottom:6px">形とグロスの組み合わせごとに表示します。</div>
         <div class="optrow" style="margin:0 0 7px">
           <input type="text" id="anSearch" placeholder="検索（形態素・グロス）" style="flex:1;min-width:120px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:13px">
           <select id="anType"><option value="all">全種類</option><option value="root">語根</option><option value="affix">接辞</option><option value="clitic">接語</option></select>
@@ -1262,7 +1263,8 @@ $('projInput').addEventListener('change',async ev=>{
     refreshTierUI();
     idRule=validIdRule(p.idRule)?p.idRule:null;syncIdRule();
     ignoredMiss=(p.ignoredMiss||[]).map(g=>({t0:+g.t0,t1:+g.t1}));
-    lexicon=(p.lexicon&&typeof p.lexicon==='object')?p.lexicon:{};
+    lexicon={...p.lexicon};entryDefinitions={...p.entryDefinitions};
+    migrateFormDefinitions(lexicon,entryDefinitions);
     sessionId=(typeof p.sessionId==='string'&&p.sessionId)?p.sessionId:newSessionId();
     applyProjPalette(p.palette);   // 保存されたパレット構成を復元し、パレットは畳んだ状態で待機させる
     sel=-1;afterSegChange();
@@ -1628,7 +1630,7 @@ async function loadFile(f){
     view={t0:0,t1:Math.min(15,env.dur)};
     viewSpeaker='';speakers=['A'];activeSpk='A';renderSpkBar();
     idRule=null;syncIdRule();
-    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};anSel=null;afterSegChange();
+    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();   // ガイドフロー：新規→自動区切りへ／既存再開→.json・.eaf 読み込みへ誘導
     markSaved();     // 読み込み直後を「保存済み」基準に
@@ -1669,7 +1671,7 @@ async function loadFiles(fileList){
     view={t0:0,t1:Math.min(15,env.dur)};
     renderSpkBar();
     idRule=null;syncIdRule();
-    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};anSel=null;afterSegChange();
+    segs=[];sel=-1;pend=null;cursorT=null;ignoredMiss=[];lexicon={};entryDefinitions={};anSel=null;afterSegChange();
     hideLoad();
     onWavLoaded();
     markSaved();   // 読み込み直後を「保存済み」基準に
@@ -2156,7 +2158,7 @@ function updateInfo(){
 // 現在の状態が基準と違えば「未保存」とみなす（個々の編集箇所をフックせずに済む堅牢な方式）
 let savedSnap='';
 function workSnapshot(){
-  try{return JSON.stringify({idRule,mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon});}catch(e){return '';}
+  try{return JSON.stringify({idRule,mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions});}catch(e){return '';}
 }
 function markSaved(){savedSnap=workSnapshot();if(typeof wsRenderTabs==='function')try{wsRenderTabs()}catch(e){}}   // 保存／読み込みの直後に呼ぶ＝この状態を「保存済み」基準にする
 function isDirty(){
@@ -2185,7 +2187,7 @@ function wsBlank(){
     wavFile:null,wavInfo:null,env:null,multiCh:false,tracks:[],speakers:['A'],activeSpk:'A',
     segs:[],sel:-1,view:{t0:0,t1:1},missed:[],ignoredMiss:[],cursorT:null,
     mainTextName:'text',customPreset:null,glossOn:false,tiersDef:[],morphSrc:'text',mseps:'-=+',bseps:'.。!?！？',
-    page:0,viewLayer:'all',viewSpeaker:'',ctxLayer:'text',lexicon:{},sessionId:'',savedSnap:'',startMode:null,
+    page:0,viewLayer:'all',viewSpeaker:'',ctxLayer:'text',lexicon:{},entryDefinitions:{},sessionId:'',savedSnap:'',startMode:null,
     playerSrc:'',
     ui:{cardFile:false,cardSeg:true,cardBrand:false,startChooser:false,startFlow:true,resumeStep2:true,
         flowMsg:'',wavName:'未選択',wavOk:false,waveMin:false}};
@@ -2201,7 +2203,7 @@ function wsCapture(){
   Object.assign(w,{idRule,wavFile,wavInfo,env,multiCh,tracks,speakers,activeSpk,
     segs,sel,view,missed,ignoredMiss,cursorT,
     mainTextName,customPreset,glossOn,tiersDef,morphSrc,mseps:morphSeps.join(''),bseps:bdrSeps.join(''),
-    page,viewLayer,viewSpeaker,ctxLayer,lexicon,sessionId,savedSnap,startMode,
+    page,viewLayer,viewSpeaker,ctxLayer,lexicon,entryDefinitions,sessionId,savedSnap,startMode,
     playerSrc:($('player')?$('player').src:'')});
   w.ui={cardFile:$('cardFile').classList.contains('hidden'),
     cardSeg:$('cardSeg').classList.contains('hidden'),
@@ -2215,7 +2217,7 @@ function wsCapture(){
 }
 function wsSnapshotOf(w){
   try{return JSON.stringify({idRule:w.idRule,mainTextName:w.mainTextName,customPreset:w.customPreset,glossOn:w.glossOn,morphSrc:w.morphSrc,morphSeps:[...w.mseps],bdrSeps:[...w.bseps],
-    tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon});}catch(e){return '';}
+    tiersDef:w.tiersDef,speakers:w.speakers,segs:w.segs,ignoredMiss:w.ignoredMiss,lexicon:w.lexicon,entryDefinitions:w.entryDefinitions});}catch(e){return '';}
 }
 function wsIsDirty(w,i){
   if(i===wsCur)return isDirty();
@@ -2239,7 +2241,7 @@ function wsActivate(i,skipCapture){
   applyMorphSeps(w.mseps); if(typeof syncMorphSepInput==='function')try{syncMorphSepInput()}catch(e){}
   applyBdrSeps(w.bseps); if(typeof syncBdrSepInput==='function')try{syncBdrSepInput()}catch(e){}
   page=w.page||0; viewSpeaker=w.viewSpeaker||''; viewLayer=w.viewLayer||'all'; ctxLayer=w.ctxLayer||'text';
-  lexicon=w.lexicon||{}; sessionId=w.sessionId||''; savedSnap=w.savedSnap||''; startMode=w.startMode||null;
+  lexicon=w.lexicon||{};entryDefinitions=w.entryDefinitions||{}; sessionId=w.sessionId||''; savedSnap=w.savedSnap||''; startMode=w.startMode||null;
   drag=null; pend=null; anIndexCache=null; anSel=null;
   if(typeof corpusRecs!=='undefined')corpusRecs=null;
   // ---- UI 復元 ----
@@ -4802,7 +4804,7 @@ $('dlProj').addEventListener('click',()=>{
   const palette={keep:[...palKeep],made:palMade.slice(),freq:palFreq,keys:palKeysMap};   // パレット構成も一緒に保存（再開時に復元）
   if(!sessionId)sessionId=newSessionId();
   const audio=env?{name:(wavFile?wavFile.name:''),dur:+env.dur.toFixed(3),rate:(wavInfo?wavInfo.rate:0),bytes:(wavFile?wavFile.size:0)}:null;
-  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,palette},multi),null,1),'application/json');
+  dl(baseName()+'_project.json',JSON.stringify(Object.assign({sessionId,audio,idRule,wavName:wavFile?wavFile.name:'',mainTextName,customPreset,glossOn,morphSrc,morphSeps,bdrSeps,tiersDef,speakers,segs,ignoredMiss,lexicon,entryDefinitions,palette},multi),null,1),'application/json');
   markSaved();   // プロジェクト保存＝この状態を「保存済み」基準に
 });
 // ヘッダーの保存バー（隠した書き出しカードと同じ処理を呼ぶ）
@@ -4836,7 +4838,28 @@ $('dlZip').addEventListener('click',async()=>{
 });
 
 /* ====================== 分析・辞書タブ ====================== */
-let lexicon={};        // 形態素見出し -> {def:語義}
+let lexicon={};  // Definitions from older projects, keyed by form only.
+let entryDefinitions={};  // JSON-encoded [form, gloss] -> definition.
+function entryKey(form,gloss){return JSON.stringify([form,gloss]);}
+// Keep ambiguous legacy definitions as unassigned notes instead of copying them
+// onto every homograph. Unambiguous definitions follow their gloss on later imports.
+function migrateFormDefinitions(legacy,entries,sources){
+  if(!Object.keys(legacy).length)return;
+  const matches=new Map();
+  function scan(){
+    for(const s of segs)for(const m of morphInfo(s)){
+      if(!Object.hasOwn(legacy,m.head))continue;
+      const key=entryKey(m.head,m.gloss);
+      if(!matches.has(m.head))matches.set(m.head,key);
+      else if(matches.get(m.head)!==key)matches.set(m.head,null);
+    }
+  }
+  if(sources)for(const source of sources)withSession(source,scan);
+  else scan();
+  for(const [form,key] of matches){
+    if(key!=null&&!Object.hasOwn(entries,key)){entries[key]=legacy[form];delete legacy[form];}
+  }
+}
 let anSel=null;        // 選択中の見出し
 let sessionId='';   // このプロジェクトの識別子（保存に埋め、コーパスでの重複検出に使う）
 function newSessionId(){try{return crypto.randomUUID()}catch(e){return 'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}}
@@ -4877,7 +4900,7 @@ function activateDictionary(project,sources){
 }
 function newDictionary(){
   if(!canReplaceDictionary())return;
-  activateDictionary({title:'',definitions:Object.create(null),dirty:false},[]);
+  activateDictionary({title:'',definitions:Object.create(null),entryDefinitions:{},dirty:false},[]);
   $('corpusInput').click();
 }
 function closeDictionary(){
@@ -4898,11 +4921,11 @@ function saveDictionary(){
       const f=holder.file;
       audio.push({speaker,name:f.name,size:f.size});blobs.push(f);
     }
-    return {name:c.name,audio,project:{...c.raw,sessionId:c.sessionId,lexicon:c.lexicon,
+    return {name:c.name,audio,project:{...c.raw,sessionId:c.sessionId,lexicon:c.lexicon,entryDefinitions:c.entryDefinitions,
       segs:c.segs.map((s,i)=>({...c.raw.segs[i],...s}))}};
   });
-  const {title,definitions}=dictionaryProject;
-  const manifest=new TextEncoder().encode(JSON.stringify({title,definitions,sources}));
+  const {title,definitions,entryDefinitions}=dictionaryProject;
+  const manifest=new TextEncoder().encode(JSON.stringify({title,definitions,entryDefinitions,sources}));
   const header=new Uint8Array(12);
   header.set(new TextEncoder().encode('BLTDICT1'));
   new DataView(header.buffer).setUint32(8,manifest.length,true);
@@ -4938,7 +4961,11 @@ async function readDictionary(file){
     }
   }
   if(offset!==file.size)throw invalid();
-  return {sources,project:{title:m.title,definitions:Object.assign(Object.create(null),m.definitions),dirty:false}};
+  if(m.entryDefinitions!=null&&(typeof m.entryDefinitions!=='object'||Array.isArray(m.entryDefinitions)||
+      Object.values(m.entryDefinitions).some(v=>typeof v!=='string')))throw invalid();
+  const project={title:m.title,definitions:{...m.definitions},entryDefinitions:{...m.entryDefinitions},dirty:false};
+  migrateFormDefinitions(project.definitions,project.entryDefinitions,sources);
+  return {sources,project};
 }
 for(const id of ['dictStart','dictNew'])$(id).addEventListener('click',newDictionary);
 for(const id of ['dictResume','dictOpen'])$(id).addEventListener('click',()=>{
@@ -4967,7 +4994,7 @@ function wsAsSession(w,i){
     sessionId:(live?sessionId:w.sessionId)||('ws:'+w.n),
     segs:sg, tiersDef:live?tiersDef:w.tiersDef, morphSrc:live?morphSrc:w.morphSrc,
     morphSeps:live?morphSeps.slice():[...(w.mseps||'-=+')], bdrSeps:live?bdrSeps.slice():[...(w.bseps||'.。!?！？')],
-    speakers:live?speakers:w.speakers, lexicon:live?lexicon:w.lexicon,
+    speakers:live?speakers:w.speakers, lexicon:live?lexicon:w.lexicon,entryDefinitions:live?entryDefinitions:w.entryDefinitions,
     multiCh:live?multiCh:w.multiCh, live:true, wsIndex:i, wav:null, tracks:{}};
   const wi=live?wavInfo:w.wavInfo;
   if(sess.multiCh)(live?tracks:(w.tracks||[])).forEach(t=>{if(t.spk&&t.wavInfo)sess.tracks[t.spk]={file:t.file,info:t.wavInfo}});
@@ -5018,7 +5045,7 @@ function morphInfo(s){
     if(pre)d=pre[1]; else {const b=before[i]||''; const mm=b.match(SEP_TRAIL); d=mm?mm[1]:''}
     // head＝辞書見出し：語頭の分割記号（- = +）と語末の文末記号（. 。 ! ? など）を除いた形（例: "=ca." → "ca"）
     return {form:m, head:String(m).replace(SEP_LEAD_G,'').replace(EOS_TRIM,''), type:d==='='?'clitic':d==='-'?'affix':'root',
-      gloss:gl[i]||'', pos:po[i]||'', i};
+      gloss:String(gl[i]??'').trim(), pos:po[i]||'', i};
   });
 }
 // 全コーパスを集計
@@ -5032,7 +5059,9 @@ function buildAnalysis(){
     nMorph+=info.length;
     info.forEach((mi,k)=>{
       if(!mi.head)return;
-      const e=idx[mi.head]||(idx[mi.head]={head:mi.head,count:0,types:{},glosses:Object.create(null),poss:Object.create(null),occ:[]});
+      const key=entryKey(mi.head,mi.gloss);
+      const e=idx[key]||(idx[key]={key,head:mi.head,gloss:mi.gloss,sources:new Set(),count:0,types:{},glosses:Object.create(null),poss:Object.create(null),occ:[]});
+      if(sess)e.sources.add(sess);
       e.count++; e.types[mi.type]=(e.types[mi.type]||0)+1;
       if(mi.gloss)e.glosses[mi.gloss]=(e.glosses[mi.gloss]||0)+1;
       if(mi.pos){e.poss[mi.pos]=(e.poss[mi.pos]||0)+1;posSet.add(mi.pos)}
@@ -5087,18 +5116,19 @@ function renderIndex(){
     pos:(x,y)=>((dominantPos(x)||'~').localeCompare(dominantPos(y)||'~'))||byFreq(x,y)};
   list.sort(cmp[sort]||byFreq);
   $('anIndex').innerHTML=list.map(e=>{
-    const dt=dominantType(e), gl=Object.keys(e.glosses).slice(0,3).join(', ');
-    return '<div class="anrow'+(e.head===anSel?' cur':'')+'" data-h="'+escHtml(e.head)+'">'
+    const dt=dominantType(e), gl=e.gloss||'グロス未入力';
+    return '<div class="anrow'+(e.key===anSel?' cur':'')+'" data-h="'+escHtml(e.head)+'" data-entry="'+escHtml(e.key)+'">'
       +'<span class="tybadge '+dt+'">'+TYLABEL[dt]+'</span>'
       +'<span class="mh">'+escHtml(e.head)+'</span>'
       +'<span class="gl">'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
   }).join('')||'<div class="note" style="padding:10px">該当なし</div>';
 }
-function renderDict(head){
-  anSel=head;
-  document.querySelectorAll('#anIndex .anrow').forEach(r=>r.classList.toggle('cur',r.dataset.h===head));
-  const a=anIndexCache, e=a&&a.idx[head];
+function renderDict(key){
+  anSel=key;
+  document.querySelectorAll('#anIndex .anrow').forEach(r=>r.classList.toggle('cur',r.dataset.entry===key));
+  const a=anIndexCache, e=a&&a.idx[key];
   if(!e){$('anDict').innerHTML='<div class="note">左の形態素を選んでください。</div>';return}
+  const head=e.head;
   const types=Object.keys(e.types).map(t=>TYLABEL[t]).join('・');
   const vrow=(field,obj)=>{
     const pairs=Object.entries(obj).sort((x,y)=>y[1]-x[1]);
@@ -5111,12 +5141,12 @@ function renderDict(head){
   const glosses=vrow('gloss',e.glosses);
   const poss=vrow('pos',e.poss);
   let html='<div class="dhead"><span class="dhw">'+escHtml(head)+'</span>'
-    +'<span class="note">'+types+' / '+e.count+'例</span></div>'
+    +'<span>'+escHtml(e.gloss||'グロス未入力')+'</span><span class="note">'+types+' / '+e.count+'例</span></div>'
     +'<div class="dglosses"><b>gloss層から:</b> '+glosses+'</div>'
     +(Object.keys(e.poss).length?'<div class="dglosses"><b>品詞（pos層）:</b> '+poss+'</div>':'')
     +(corpusOn()
       ? (()=>{   // コーパスは読み取り専用。語義が食い違うときは自動でまとめず、セッションごとに並べる
-          const defs=crossSessions().map(se=>({n:se.name,v:(se.lexicon&&se.lexicon[head]!=null)?String(se.lexicon[head]).trim():''})).filter(x=>x.v);
+          const defs=sourceDefinitions(e);
           return '<div class="note" style="margin:6px 0 4px"><b>語義（各セッションの辞書から・読み取り専用）</b></div>'
             +(defs.length?defs.map(d=>'<div class="note" style="margin-bottom:3px"><span class="rid">'+escHtml(d.n)+'</span> '+escHtml(d.v)+'</div>').join('')
                          :'<div class="note" style="margin-bottom:4px">（各セッションに語義の記入はありません）</div>')
@@ -5125,7 +5155,8 @@ function renderDict(head){
       : '<div style="display:flex;align-items:baseline;gap:8px"><label class="note">語義（辞書用・自由に編集可）</label>'
         +'<button type="button" id="anDefReset" class="rowbtn" title="この欄をgloss層の値で上書きします">↺ glossから取り込み直す</button>'
         +'<span class="note" style="margin-left:auto;color:var(--done)">※ここの編集は gloss層には反映されません（辞書だけに保存）</span></div>'
-        +'<textarea class="ddef" id="anDef" placeholder="この形態素の語義・説明を記入（既定は gloss層から取り込み）">'+escHtml(lexicon[head]!=null?lexicon[head]:glossDefault(e))+'</textarea>')
+        +'<textarea class="ddef" id="anDef" placeholder="この形態素の語義・説明を記入（既定は gloss層から取り込み）">'+escHtml(entryDefinitions[key]??glossDefault(e))+'</textarea>')
+    +legacyDefinitionNote(e)
     +(dictionaryProject?'<label for="dictDefinition">辞書の代表語義</label>'
       +'<textarea class="ddef" id="dictDefinition"></textarea><button type="button" class="rowbtn" id="dictInherit">資料の語義に戻す</button>':'')
     +'<div class="note" style="margin-bottom:5px"><b>用例（'+e.occ.length+'）</b></div>';
@@ -5133,31 +5164,43 @@ function renderDict(head){
   $('anDict').innerHTML=html;
   if(dictionaryProject){
     const input=$('dictDefinition');input.value=corpusDef(e);
-    $('dictInherit').disabled=!Object.hasOwn(dictionaryProject.definitions,head);
-    input.oninput=()=>{dictionaryProject.definitions[head]=input.value;$('dictInherit').disabled=false;dictionaryChanged();};
-    $('dictInherit').onclick=()=>{delete dictionaryProject.definitions[head];input.value=corpusDef(e);$('dictInherit').disabled=true;dictionaryChanged();};
+    $('dictInherit').disabled=!Object.hasOwn(dictionaryProject.entryDefinitions,key);
+    input.oninput=()=>{dictionaryProject.entryDefinitions[key]=input.value;$('dictInherit').disabled=false;dictionaryChanged();};
+    $('dictInherit').onclick=()=>{delete dictionaryProject.entryDefinitions[key];input.value=corpusDef(e);$('dictInherit').disabled=true;dictionaryChanged();};
   }
   if(!corpusOn()){   // 語義の編集は lexicon[head] にのみ保存（gloss層 seg.tv.gloss は不変）
-    $('anDef').addEventListener('input',()=>{lexicon[head]=$('anDef').value});
-    $('anDefReset').addEventListener('click',()=>{const v=glossDefault(e);$('anDef').value=v;lexicon[head]=v});
+    $('anDef').addEventListener('input',()=>{entryDefinitions[key]=$('anDef').value});
+    $('anDefReset').addEventListener('click',()=>{const v=glossDefault(e);$('anDef').value=v;entryDefinitions[key]=v});
   }
 }
 /* ---- バリアント整理: この見出しの gloss/pos の値をまとめて書き換え・消去する ----
    コーパスでは読み込んだ複製に反映し、そのセッションを「未保存の修正あり」にする（原本ファイルは不変。
    「⬇ 修正版を保存」で新しい .json を書き出す）。通常モードでは作業中データに直接反映される。      */
-function curateVariant(head,field,matchVal,newVal){
-  const a=anIndexCache, e=a&&a.idx[head]; if(!e)return {n:0,where:[]};
+function curateVariant(key,field,matchVal,newVal){
+  const a=anIndexCache, e=a&&a.idx[key]; if(!e)return {n:0,where:[]};
   const recs=corpusOn()?(corpusRecs||buildCorpusRecs()):null;
-  let n=0, imp=false; const per={};
+  let n=0, imp=false; const per=Object.create(null);
   e.occ.forEach(o=>{
     const s=recs?recs[o.si].s:segs[o.si], sess=recs?recs[o.si].sess:null;
     const tv=s.tv||(s.tv={}), arr=tv[field]||(tv[field]=[]);
-    if(String(arr[o.k]||'')===matchVal){
+    if((field==='gloss'?String(arr[o.k]??'').trim():String(arr[o.k]||''))===matchVal){
       arr[o.k]=newVal; n++;
-      const key=sess?sess.name:'（このプロジェクト）'; per[key]=(per[key]||0)+1;
+      const name=sess?sess.name:'（このプロジェクト）'; per[name]=(per[name]||0)+1;
       if(sess){sess.dirty=true; if(!sess.live)imp=true;}   // imp＝読み込んだ.json複製に触れた（修正版保存が必要）
     }
   });
+  if(n&&field==='gloss'){
+    const next=entryKey(e.head,newVal);
+    const stores=recs?[...e.sources].map(s=>s.entryDefinitions):[entryDefinitions];
+    if(dictionaryProject)stores.push(dictionaryProject.entryDefinitions);
+    for(const store of stores){
+      if(key===next||!Object.hasOwn(store,key))continue;
+      const previous=store[key];
+      if(!Object.hasOwn(store,next)||!store[next])store[next]=previous;
+      else if(previous&&previous!==store[next])store[next]+=' ／ '+previous;
+      delete store[key];
+    }
+  }
   if(n&&dictionaryProject)dictionaryChanged();
   return {n,imp,where:Object.entries(per).map(([k,v])=>k+' '+v+'件')};
 }
@@ -5177,7 +5220,7 @@ $('anDict').addEventListener('click',e=>{
     const others=Object.keys(obj).filter(v=>v!==val);
     if(!others.length)return;
     const total=others.reduce((m,v)=>m+obj[v],0);
-    if(!confirm('「'+head+'」の '+field+' を「'+val+'」に統一します。\n書き換え: '+others.map(v=>'「'+v+'」'+obj[v]+'件').join('・')+'（計'+total+'件）\nよろしいですか？'))return;
+    if(!confirm('「'+entry.head+'」の '+field+' を「'+val+'」に統一します。\n書き換え: '+others.map(v=>'「'+v+'」'+obj[v]+'件').join('・')+'（計'+total+'件）\nよろしいですか？'))return;
     const where=[]; let imp=false;
     others.forEach(v=>{const r=curateVariant(head,field,v,val);where.push(...r.where);imp=imp||r.imp});
     afterCurate(head);
@@ -5188,14 +5231,14 @@ $('anDict').addEventListener('click',e=>{
     const nv=prompt('「'+val+'」（'+obj[val]+'件）をまとめて書き換えます。新しい値：',val);
     if(nv==null||nv===val)return;
     const r=curateVariant(head,field,val,nv.trim());
-    afterCurate(head);
+    afterCurate(field==='gloss'?entryKey(entry.head,nv.trim()):head);
     if(r.imp&&r.n)alert('書き換えました（'+r.where.join(' / ')+'）。読み込んだ .json のセッションは「⬇ 修正版を保存」で書き出してください。');
     return;
   }
   if(e.target.classList.contains('v-del')){
-    if(!confirm('「'+head+'」の '+field+'「'+val+'」（'+obj[val]+'件）をまとめて消します（該当箇所は空欄になります）。\n注釈そのもの（形態素）は消えません。よろしいですか？'))return;
+    if(!confirm('「'+entry.head+'」の '+field+'「'+val+'」（'+obj[val]+'件）をまとめて消します（該当箇所は空欄になります）。\n注釈そのもの（形態素）は消えません。よろしいですか？'))return;
     const r=curateVariant(head,field,val,'');
-    afterCurate(head);
+    afterCurate(field==='gloss'?entryKey(entry.head,''):head);
     if(r.imp&&r.n)alert('消しました（'+r.where.join(' / ')+'）。読み込んだ .json のセッションは「⬇ 修正版を保存」で書き出してください。');
     return;
   }
@@ -5257,14 +5300,14 @@ function corpusAddProject(name,p,target=corpus){
   const base=name.replace(/\.json$/i,'');
   let label=base;
   for(let n=2;target.some(c=>c.name===label);n++)label=base+' ('+n+')';
-  target.push({
+  const source={
     raw:p, dirty:false,
     name:label, sessionId:sid||('file:'+name),
     wavName:p.wavName||'', speakers:(Array.isArray(p.speakers)&&p.speakers.length)?p.speakers.slice():['A'],
     tiersDef:tiers, morphSrc:(typeof p.morphSrc==='string'?p.morphSrc:'text'),
     morphSeps:Array.isArray(p.morphSeps)?p.morphSeps.slice():[...String(p.morphSeps||'-=+')],
     bdrSeps:Array.isArray(p.bdrSeps)?p.bdrSeps.slice():[...String(p.bdrSeps||'.。!?！？')],
-    lexicon:(p.lexicon&&typeof p.lexicon==='object')?p.lexicon:{},
+    lexicon:{...p.lexicon},entryDefinitions:{...p.entryDefinitions},
     audio:(p.audio&&typeof p.audio==='object')?p.audio:null,
     multiCh:!!p.multiCh, trackFiles:Array.isArray(p.trackFiles)?p.trackFiles:[],
     wav:null, tracks:Object.create(null),   // 添付されたWAV（辞書ZIPの音声切り出しに使う。単一=wav / 複数ch=tracks[話者]）
@@ -5274,7 +5317,9 @@ function corpusAddProject(name,p,target=corpus){
       if(Array.isArray(x.morphs))o.morphs=x.morphs.map(y=>String(y==null?'':y));
       return o;
     })
-  });
+  };
+  migrateFormDefinitions(source.lexicon,source.entryDefinitions,[source]);
+  target.push(source);
   return {added:name};
 }
 // セッション一覧（音声の添付状況つき）。辞書ZIPは添付したWAVから音声を切り出す
@@ -5300,7 +5345,7 @@ $('corpusSessions').addEventListener('click',e=>{
   if(sv){
     const c=corpus[+sv.dataset.save]; if(!c)return;
     const out=Object.assign({},c.raw,{sessionId:(c.sessionId&&!c.sessionId.startsWith('file:'))?c.sessionId:newSessionId(),
-      segs:c.segs, lexicon:c.lexicon});
+      segs:c.segs, lexicon:c.lexicon,entryDefinitions:c.entryDefinitions});
     dl(c.name+'_project.json',JSON.stringify(out,null,1),'application/json');
     c.dirty=false; corpusRenderSessions();
     return;
@@ -5416,7 +5461,7 @@ $('btnCorpusClear').addEventListener('click',()=>{
 // イベント
 $('anSearch').addEventListener('input',renderIndex);
 ['anType','anPos','anSort'].forEach(id=>$(id).addEventListener('change',renderIndex));   // selectはchangeで（Safari対策）
-$('anIndex').addEventListener('click',e=>{const r=e.target.closest('.anrow');if(r)renderDict(r.dataset.h)});
+$('anIndex').addEventListener('click',e=>{const r=e.target.closest('.anrow');if(r)renderDict(r.dataset.entry)});
 // 串刺し結果から、そのタブへ切り替えてレコードを開く
 function wsJumpToRec(ri){
   const rec=(corpusRecs||buildCorpusRecs())[ri]; if(!rec||!rec.sess.live)return;
@@ -5646,11 +5691,11 @@ function dictData(){
           wb:info.map((m,k)=>k===0||/[\s=]/.test(before[k]||''))};
       });
   const entries=Object.values(a.idx).map(e=>({
-    head:e.head, type:dominantType(e), types:Object.keys(e.types),
+    key:e.key,head:e.head,gloss:e.gloss, type:dominantType(e), types:Object.keys(e.types),
     count:e.count, pos:dominantPos(e),
     poss:Object.entries(e.poss).sort((x,y)=>y[1]-x[1]).map(([p,n])=>[p,n]),
     glosses:Object.entries(e.glosses).sort((x,y)=>y[1]-x[1]).map(([g,n])=>[g,n]),
-    def:(corpusOn()?corpusDef(e):(lexicon[e.head]!=null?lexicon[e.head]:glossDefault(e))),
+    def:(corpusOn()?corpusDef(e):(entryDefinitions[e.key]??glossDefault(e))),
     occ:e.occ.map(o=>[o.si,o.k])
   })).sort((x,y)=>y.count-x.count||x.head.localeCompare(y.head));
   return {title:base, generated:new Date().toISOString().slice(0,10),
@@ -5659,10 +5704,22 @@ function dictData(){
     stats:a.stats, records, entries};
 }
 // コーパスの語義: セッションごとの記述を集め、食い違うときは出典つきで併記する（勝手に1つへ潰さない）
+function sourceDefinitions(e){
+  return [...e.sources].map(s=>({n:s.name,v:s.entryDefinitions[e.key]})).filter(d=>d.v);
+}
+function legacyDefinitionNote(e){
+  const notes=[];
+  function add(name,legacy){
+    if(legacy&&Object.hasOwn(legacy,e.head)&&legacy[e.head])notes.push(escHtml(name)+' '+escHtml(legacy[e.head]));
+  }
+  if(corpusOn()){for(const source of e.sources)add(source.name,source.lexicon);}
+  else add('',lexicon);
+  if(dictionaryProject)add('',dictionaryProject.definitions);
+  return notes.length?'<div class="note"><b>旧版の語義（グロス未指定）</b><br>'+notes.join('<br>')+'</div>':'';
+}
 function corpusDef(e){
-  if(dictionaryProject&&Object.hasOwn(dictionaryProject.definitions,e.head))return dictionaryProject.definitions[e.head];
-  const defs=[];
-  crossSessions().forEach(c=>{const v=(c.lexicon&&c.lexicon[e.head]!=null)?String(c.lexicon[e.head]).trim():'';if(v)defs.push({n:c.name,v})});
+  if(dictionaryProject&&Object.hasOwn(dictionaryProject.entryDefinitions,e.key))return dictionaryProject.entryDefinitions[e.key];
+  const defs=sourceDefinitions(e);
   if(!defs.length)return glossDefault(e);
   const uniq=[...new Set(defs.map(d=>d.v))];
   return uniq.length===1?uniq[0]:defs.map(d=>d.n+': '+d.v).join(' ／ ');
@@ -5717,7 +5774,7 @@ main{display:flex;gap:16px;align-items:flex-start;padding:14px 18px 50px;max-wid
 <script>
 var D=${json};
 var TY={root:'語根',affix:'接辞',clitic:'接語'},TO={root:0,affix:1,clitic:2};
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 var abase=document.getElementById('abase');
 try{var sv=localStorage.getItem('blt_abase');if(sv)abase.value=sv}catch(e){}
 abase.addEventListener('input',function(){try{localStorage.setItem('blt_abase',abase.value)}catch(e){}});
@@ -5728,11 +5785,11 @@ function igHtml(ri,hitK){var r=D.records[ri];if(!r)return '';var html='<div clas
     cur+='<div class="c'+(k===hitK?' hit':'')+'"><div class="m">'+esc(r.morphs[k])+'</div><div class="gl">'+esc(r.gloss[k]||'')+'</div></div>'}
   if(cur)html+='<div class="w">'+cur+'</div>';return html+'</div>'}
 var sel=null;
-function renderDetail(h){sel=h;var e=null;for(var j=0;j<D.entries.length;j++)if(D.entries[j].head===h){e=D.entries[j];break}
+function renderDetail(h){sel=h;var e=null;for(var j=0;j<D.entries.length;j++)if(D.entries[j].key===h){e=D.entries[j];break}
   [].forEach.call(document.querySelectorAll('#idx .row'),function(r){r.classList.toggle('cur',r.getAttribute('data-h')===h)});
   if(!e){document.getElementById('detail').innerHTML='';return}
   var gl=e.glosses.map(function(g){return esc(g[0])+'（'+g[1]+'）'}).join('　');
-  var html='<div class="dhw">'+esc(e.head)+'</div>'
+  var html='<div class="dhw">'+esc(e.head)+' <small>'+esc(e.gloss||'グロス未入力')+'</small></div>'
     +'<div class="dmeta">'+e.types.map(function(t){return TY[t]}).join('・')+' / '+e.count+'例'
       +((e.poss&&e.poss.length)?' / 品詞: '+e.poss.map(function(p){return esc(p[0])+'（'+p[1]+'）'}).join('　'):(e.pos?' / 品詞: '+esc(e.pos):''))+'</div>'
     +'<div class="ddef">'+esc(e.def||'')+'</div>'
@@ -5748,7 +5805,7 @@ function renderIdx(){var q=document.getElementById('q').value.trim().toLowerCase
     if(q){var g=e.glosses.map(function(x){return x[0]}).join(' ').toLowerCase();if(e.head.toLowerCase().indexOf(q)<0&&g.indexOf(q)<0&&String(e.def||'').toLowerCase().indexOf(q)<0)return false}return true});
   if(so==='alpha')list.sort(function(a,b){return a.head.localeCompare(b.head)});
   else if(so==='type')list.sort(function(a,b){return (TO[a.type]-TO[b.type])||b.count-a.count});
-  document.getElementById('idx').innerHTML=list.map(function(e){return '<div class="row'+(e.head===sel?' cur':'')+'" data-h="'+esc(e.head)+'"><span class="tb '+e.type+'">'+TY[e.type]+'</span><span class="h">'+esc(e.head)+'</span><span class="g">'+esc(e.glosses.slice(0,3).map(function(g){return g[0]}).join(', '))+'</span><span class="c">'+e.count+'</span></div>'}).join('')||'<div style="padding:10px;color:var(--muted)">該当なし</div>'}
+  document.getElementById('idx').innerHTML=list.map(function(e){return '<div class="row'+(e.key===sel?' cur':'')+'" data-h="'+esc(e.key)+'"><span class="tb '+e.type+'">'+TY[e.type]+'</span><span class="h">'+esc(e.head)+'</span><span class="g">'+esc(e.gloss||'グロス未入力')+'</span><span class="c">'+e.count+'</span></div>'}).join('')||'<div style="padding:10px;color:var(--muted)">該当なし</div>'}
 document.getElementById('idx').addEventListener('click',function(e){var r=e.target.closest('.row');if(r)renderDetail(r.getAttribute('data-h'))});
 ['q','ty'].forEach(function(id){document.getElementById(id).addEventListener('input',renderIdx)});
 document.getElementById('so').addEventListener('change',renderIdx);
@@ -6293,6 +6350,8 @@ $('dlDict').addEventListener('click',async()=>{
 /* ---------- i18n：日本語 ⇄ English 切替（主要UI） ---------- */
 (function(){
   const EN={
+    "形とグロスの組み合わせごとに表示します。":"Each entry represents a form and gloss pair.",
+    "旧版の語義（グロス未指定）":"Legacy definition (gloss unspecified)","グロス未入力":"No gloss",
     "辞書プロジェクト":"Dictionary project",
     "複数のプロジェクトから辞書を作る":"Build a dictionary from projects",
     "辞書の編集を再開する":"Resume dictionary editing",

@@ -12,8 +12,10 @@ function bltEntryPage(){
 }
 document.documentElement.dataset.entry=bltEntryPage();
 </script>
-<script>/* 保存した見た目を描画前に反映（既定＝テック調。ロック調を選んでいた人だけ属性を外す） */
-try{if(localStorage.getItem('blt_skin')==='rock')document.documentElement.removeAttribute('data-skin');
+<script>/* 保存した見た目を初回描画前に反映。保存値がなければ Tech。 */
+try{const skin=localStorage.getItem('blt_skin');
+if(skin==='rock')document.documentElement.removeAttribute('data-skin');
+if(skin==='mono')document.documentElement.dataset.skin='mono';
 if(localStorage.getItem('blt_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BLT — Browser-based Lightweight Toolkit for Editing Field Data</title>
@@ -101,7 +103,9 @@ path[data-word]:hover{fill:url(#logoChromeHot)}
 .detbtn:hover{border-color:var(--accent);background:var(--accent-soft)}
 details[open] > .detbtn{background:var(--accent);border-color:var(--accent);color:#fff}
 details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
-#tabbar{display:flex;gap:4px;align-items:center;margin-left:auto}
+#tabbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-left:auto}
+.skin-picker{display:inline-flex;align-items:center;gap:.35em;color:#d8dce2;font:12px var(--ui);white-space:nowrap}
+#skinSelect{font:inherit;color:inherit;background:#26282d;border:1px solid var(--steel);border-radius:var(--radius-sm);padding:5px;cursor:pointer}
 #tabbar .tab{font-size:13px;font-weight:600;padding:5px 16px;border:1px solid var(--steel);border-radius:8px;background:var(--steel-dark);color:#b8bec8;cursor:pointer;transition:background .12s,color .12s}
 #tabbar .tab:hover{color:#fff;border-color:#e2404d}
 #tabbar .tab.cur{background:linear-gradient(180deg,#d21b2a,#8e0d17);border-color:#e2404d;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
@@ -672,8 +676,8 @@ html[data-skin="tech"] #tutBtn{background:transparent;border:1px solid var(--acc
 html[data-skin="tech"] #tutBtn:hover{background:rgba(10,125,85,.18);color:#fff}
 html[data-skin="tech"] #tourBtn{background:transparent;border:1px solid #6b7484;color:#cbd3dd;border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:500}
 html[data-skin="tech"] #tourBtn:hover{background:#1e242c;color:#fff;border-color:var(--accent)}
-html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle,html[data-skin="tech"] #skinBtn{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
-html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover,html[data-skin="tech"] #skinBtn:hover{border-color:var(--accent);color:#fff}
+html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle,html[data-skin="tech"] #skinSelect{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
+html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover,html[data-skin="tech"] #skinSelect:hover{border-color:var(--accent);color:#fff}
 /* ロゴ＝プロンプト付きの等幅テキスト（クロームのSVGは隠す） */
 html[data-skin="tech"] #brand .logo svg,html[data-skin="tech"] #brandHero .bh-logo svg{display:none}
 .tlogo{display:none}
@@ -757,6 +761,70 @@ html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--
 .entry-sense:empty{display:none}
 .dict-examples-title{font-weight:700;color:var(--ink);margin:14px 0 8px;font-size:15px}
 </style>
+<style id="monoSkinStyle">
+/* Neutral tokens carry the hierarchy. Desaturate remaining inline icons and canvas overlays too. */
+html[data-skin="mono"]{
+  color-scheme:light;filter:grayscale(1);background:var(--bg);
+  --bg:#f5f5f5;--surface:#fff;--ink:#202020;--muted:#575757;--line:#c7c7c7;
+  --accent:#474747;--accent-soft:#ededed;--accent-ink:var(--ink);--sel:#d6d6d6;
+  --warn:var(--ink);--danger:var(--ink);--done:var(--muted);--steel:var(--line);--steel-dark:var(--surface);
+  --radius:3px;--radius-sm:3px;--shadow:none;--shadow-lg:none;accent-color:var(--accent)
+}
+html[data-skin="mono"][data-theme="dark"]{
+  color-scheme:dark;--bg:#181818;--surface:#222;--ink:#f2f2f2;--muted:#bdbdbd;--line:#555;
+  --accent:#666;--accent-soft:#303030;--sel:#454545
+}
+html[data-skin="mono"] :is(header,#wsBar,#cardBrand,#brandInfo,#brandHero .bh-logo,#brandHero .bh-info,#logoTip){
+  background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none
+}
+html[data-skin="mono"] :is(header,#wsBar){border-bottom-width:1px}
+html[data-skin="mono"] :is(#cardBrand,#brandInfo,#logoTip){border-width:1px;border-radius:var(--radius)}
+html[data-skin="mono"] #brandHero :is(.bh-logo,.bh-info){border:0;border-radius:0}
+html[data-skin="mono"] :is(#brand .logo,#brandHero .bh-logo) svg{filter:none}
+html[data-skin="mono"] :is(#brand .logo,#brandHero .bh-logo) svg path{fill:var(--ink);stroke:none}
+html[data-skin="mono"] :is(#brandInfo,#brandHero) :is(.bname,.ini,.btag,.bcredit,.bcite,.lab,a),
+html[data-skin="mono"] #logoTip :is(.l1,.l2){
+  color:var(--ink);background:none;border:0;filter:none;transform:none;text-shadow:none;-webkit-text-fill-color:currentColor
+}
+html[data-skin="mono"] :is(#brandInfo,#brandHero) .ini{font:inherit}
+html[data-skin="mono"] :is(#brandInfo,#brandHero) a{text-decoration:underline}
+html[data-skin="mono"] :is(header .lbl,.app-version,.skin-picker){color:var(--muted)}
+html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#skinSelect,#brandHero .bh-tut,.btn-play){
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:none;text-shadow:none
+}
+html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#skinSelect,#brandHero .bh-tut,.btn-play):enabled:hover{
+  background:var(--accent-soft);border-color:var(--ink)
+}
+html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,#entryPages .download-link,.btn-big){
+  background:var(--ink);color:var(--surface);border:1px solid var(--ink);border-radius:var(--radius-sm);box-shadow:none
+}
+html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,.btn-big):enabled:hover,
+html[data-skin="mono"] #entryPages .download-link:hover{background:var(--muted);color:var(--surface)}
+html[data-skin="mono"] .btn-play.btn-del{border-style:dashed}
+html[data-skin="mono"] :is(#entryPages .entry-choice,.start-group){
+  --start-color:var(--ink);--start-tint:var(--surface);border:1px solid var(--line)
+}
+html[data-skin="mono"] :is(#cardSymHelp,#paletteCard,.dict-entry-card){border-width:1px;box-shadow:none}
+html[data-skin="mono"] .dict-entry-card{
+  --headword:var(--ink);--pos-ink:var(--ink);--pos-bg:var(--accent-soft);--type-ink:var(--ink);--type-bg:var(--surface)
+}
+html[data-skin="mono"] .dict-entry-tags>div{border:1px solid var(--line);border-radius:var(--radius-sm)}
+html[data-skin="mono"] .dict-entry-tags>.dict-entry-type{border-style:dashed}
+html[data-skin="mono"] :is(.spkchip.active,.ctxrec.cur,.anrow.cur){outline:2px solid var(--ink);outline-offset:-2px;background:var(--accent-soft)}
+html[data-skin="mono"] tr.selrow>td{background:var(--accent-soft)}
+html[data-skin="mono"] tr.selrow>td:first-child{box-shadow:inset 3px 0 var(--ink)}
+html[data-skin="mono"] .kwic-panel{--igt-gloss:var(--muted);--igt-hit:var(--sel);--igt-hit-ink:var(--ink)}
+html[data-skin="mono"] :is(.kwic-k mark,.exig .c.hit .m){color:var(--ink);background:var(--sel);text-decoration:underline}
+html[data-skin="mono"] .kwic-align .igt-form td.matched{box-shadow:inset 0 2px var(--ink)}
+html[data-skin="mono"] :is(#missNote,#missCtl.hot){color:var(--ink);background:var(--accent-soft);border:1px dashed var(--ink)}
+html[data-skin="mono"] .fab-feedback{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
+html[data-skin="mono"] .fab-feedback:hover{background:var(--accent-soft)}
+html[data-skin="mono"] :focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+html[data-skin="mono"] dialog{filter:grayscale(1)}
+html[data-skin="mono"] dialog::backdrop{background:rgb(0 0 0 / 55%)}
+/* Waveforms are drawn on white. Invert their tonal scale together in dark mode. */
+html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot){filter:invert(1)}
+</style>
 </head>
 <body>
 <header>
@@ -807,7 +875,7 @@ html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--
     <button type="button" id="entryLink">利用方法</button>
     <button type="button" id="tutBtn" data-tutorial>▶ チュートリアル動画</button>
     <button type="button" id="tourBtn" title="BLTの使い方を順に案内します">🧭 使い方ツアー</button>
-    <button type="button" id="skinBtn" data-i18n-skip title="見た目を切り替えます（ロック調／テック調）"></button>
+    <label class="skin-picker"><span>外観</span><select id="skinSelect"><option value="tech">Tech</option><option value="rock">Rock</option><option value="mono">モノクロ</option></select></label>
     <button type="button" id="themeBtn" title="ライト／ダークの切替" aria-label="テーマ切替">☾</button>
     <button type="button" id="langToggle" data-i18n-skip title="Switch language / 言語切替">English</button>
   </div>
@@ -1340,7 +1408,13 @@ function trackOf(spk){return tracks.find(t=>t.spk===spk)||null}
 let viewSpeaker='';
 let speakers=['A'], activeSpk='A';   // 話者リストと、新規レコードの話者
 const SPK_COLORS=['#3d4550','#b4540f','#2e9e8a','#8a4fb0','#a8852a','#318a5a','#b02e6a'];
-function spkColor(id){const i=Math.max(0,speakers.indexOf(id));return SPK_COLORS[i%SPK_COLORS.length]}
+const MONO_SPEAKERS=['#252525','#696969','#454545','#5b5b5b'];
+const MONO_DASHES=[[],[7,3],[2,3],[7,3,2,3]];
+function monoSkin(){return document.documentElement.dataset.skin==='mono'}
+function spkColor(id){
+  const colors=monoSkin()?MONO_SPEAKERS:SPK_COLORS;
+  return colors[Math.max(0,speakers.indexOf(id))%colors.length];
+}
 function ensureSpk(id){if(id&&!speakers.includes(id))speakers.push(id)}
 // 同じ話者の区間とだけ重なりを判定（別話者との重なりは許す）
 function overlapsSameSpk(t0,t1,spk,exceptIdx){
@@ -2599,6 +2673,14 @@ function drawMiniWave(g,w,h,t0,t1,color,source=env){
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 function laneH(){return speakers.length>1?17:BAND_H}
 function bandH(){return laneH()*speakers.length}
+function drawSegmentEdges(g,x0,x1,top,bottom,spk,selected,col){
+  g.save();
+  g.strokeStyle=selected?(monoSkin()?'#171717':'#d99a14'):col;
+  g.lineWidth=selected?2:1;
+  if(monoSkin()&&!selected)g.setLineDash(MONO_DASHES[Math.max(0,speakers.indexOf(spk))%MONO_DASHES.length]);
+  g.beginPath();g.moveTo(x0+.5,top);g.lineTo(x0+.5,bottom);g.moveTo(x1-.5,top);g.lineTo(x1-.5,bottom);g.stroke();
+  g.restore();
+}
 function draw(){
   const [g,w,h]=fitCanvas(wave);
   if(!env)return;
@@ -2655,8 +2737,7 @@ function draw(){
     const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=spkColor(s.spk);
     g.fillStyle=seld?'rgba(245,185,66,.20)':hexA(col,.07);
     g.fillRect(x0,wy0,x1-x0,wy1-wy0);
-    g.strokeStyle=seld?'#d99a14':col;g.lineWidth=seld?2:1;
-    g.beginPath();g.moveTo(x0+.5,wy0);g.lineTo(x0+.5,h);g.moveTo(x1-.5,wy0);g.lineTo(x1-.5,h);g.stroke();g.lineWidth=1;
+    drawSegmentEdges(g,x0,x1,wy0,h,s.spk,seld,col);
     // 話者レーンのブロック＋番号・ID
     const ly=laneY(s.spk);
     g.fillStyle=seld?'#f5b942':col;
@@ -2806,7 +2887,7 @@ function drawMulti(g,w,h){
     g.strokeStyle='#e7ece9';g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
     // 波形（その話者のenv）
     if(e){
-      g.fillStyle=act?col:'#9aa3ab';
+      g.fillStyle=act||monoSkin()?col:'#9aa3ab';
       for(let x=0;x<w;x++){
         const f0=Math.floor((view.t0+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((view.t0+span*(x+1)/w)*FR));
         if(f0>=e.mn.length)break;
@@ -2833,8 +2914,7 @@ function drawMulti(g,w,h){
       const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel;
       g.fillStyle=seld?'rgba(245,185,66,.22)':hexA(col,.12);
       g.fillRect(x0,y0+1,x1-x0,TH-2);
-      g.strokeStyle=seld?'#d99a14':col;g.lineWidth=seld?2:1;
-      g.beginPath();g.moveTo(x0+.5,y0);g.lineTo(x0+.5,y1);g.moveTo(x1-.5,y0);g.lineTo(x1-.5,y1);g.stroke();g.lineWidth=1;
+      drawSegmentEdges(g,x0,x1,y0,y1,spk,seld,col);
       if(x1-x0>16){
         g.fillStyle=seld?'#9a6b07':col;
         g.fillText((x1-x0>80&&s.id)?(i+1)+'  '+s.id:String(i+1),x0+4,y1-5);
@@ -7130,30 +7210,19 @@ $('dlDict').addEventListener('click',async()=>{
   });
   sync();
 })();
-/* 見た目のスキン（ロック調／テック調）切替 — 配色と装飾だけが変わり、機能・データには影響しません */
+/* 外観は作業データと分けて、このブラウザに記憶する。 */
 (function(){
-  var KEY='blt_skin', root=document.documentElement;   // 既定はテック調（html の data-skin="tech"）。head の先行スクリプトで保存値は反映済み
-  try{ if(localStorage.getItem(KEY)==='rock') root.removeAttribute('data-skin'); }catch(e){}
-  function en(){ try{ return !!(window.__bltLangEN && window.__bltLangEN()); }catch(e){ return false; } }
-  function sync(){
-    var b=document.getElementById('skinBtn'); if(!b)return;
-    var t=root.getAttribute('data-skin')==='tech';
-    b.textContent=t?'🤘 Rock':'</> Tech';                       // 押すと切り替わる先を出す
-    b.title=t?(en()?'Switch the look to Rock':'見た目をロック調に切り替えます')
-             :(en()?'Switch the look to Tech':'見た目をテック調に切り替えます');
-  }
-  var btn=document.getElementById('skinBtn');
-  if(btn) btn.addEventListener('click',function(){
-    var t=root.getAttribute('data-skin')==='tech';
-    if(t){ root.removeAttribute('data-skin'); } else { root.setAttribute('data-skin','tech'); }
-    try{ localStorage.setItem(KEY, t?'rock':'tech'); }catch(e){}
-    sync();
-    if(typeof reservePalSpace==='function'){ try{ reservePalSpace(); }catch(e){} }   // 高さが変わるので余白を取り直す
-    if(typeof syncStickyTop==='function'){ try{ syncStickyTop(); }catch(e){} }
-    if(typeof draw==='function'){ try{ draw(); drawOvw(); }catch(e){} }
+  const root=document.documentElement, picker=document.getElementById('skinSelect');
+  picker.value=root.dataset.skin||'rock';
+  picker.addEventListener('change',()=>{
+    const skin=picker.value;
+    if(skin==='rock')delete root.dataset.skin;
+    else root.dataset.skin=skin;
+    try{localStorage.setItem('blt_skin',skin)}catch(e){}
+    renderSpkBar();renderContext();
+    reservePalSpace();syncStickyTop();
+    draw();drawOvw();drawPalWave();
   });
-  sync();
-  try{ var lg=document.getElementById('langToggle'); if(lg) lg.addEventListener('click',function(){ setTimeout(sync,0); }); }catch(e){}
 })();
 </script>
 <!-- ===== i18n: 日本語 ⇄ English（移植・拡張） ===== -->
@@ -7222,7 +7291,7 @@ $('dlDict').addEventListener('click',async()=>{
     "gloss の大文字略語を小型大文字にします（Word・gb4e）":"Use small caps for uppercase gloss abbreviations in Word and gb4e",
     "チュートリアル動画（YouTube・新しいタブで開きます）":"Open the tutorial video on YouTube in a new tab",
     "BLTの使い方を順に案内します":"Take a guided tour of BLT",
-    "見た目を切り替えます（ロック調／テック調）":"Switch between the rock and tech themes",
+    "外観":"Appearance","モノクロ":"Monochrome",
     "ライト／ダークの切替":"Switch between light and dark mode",
     "Switch language / 言語切替":"Switch language",
     "YouTubeで開きます（新しいタブ）":"Open on YouTube in a new tab",

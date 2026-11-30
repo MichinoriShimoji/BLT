@@ -104,8 +104,16 @@ path[data-word]:hover{fill:url(#logoChromeHot)}
 details[open] > .detbtn{background:var(--accent);border-color:var(--accent);color:#fff}
 details[open] > .detbtn::after{transform:rotate(90deg);color:#fff}
 #tabbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-left:auto}
-.skin-picker{display:inline-flex;align-items:center;gap:.35em;color:#d8dce2;font:12px var(--ui);white-space:nowrap}
-#skinSelect{font:inherit;color:inherit;background:#26282d;border:1px solid var(--steel);border-radius:var(--radius-sm);padding:5px;cursor:pointer}
+.skin-picker{display:inline-flex;align-items:center;flex:none;gap:2px;white-space:nowrap;color:#e6e8ec;font:12px var(--ui)}
+.skin-picker>span{margin-inline-end:4px}
+.skin-picker label{position:relative;display:inline-flex;cursor:pointer}
+.skin-picker input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.skin-picker label>span{display:inline-flex;align-items:center;gap:4px;min-height:29px;padding:2px 6px;border:1px solid transparent;border-radius:3px}
+.skin-picker i{font:700 15px/1 var(--mono)}
+.skin-picker input:hover+span{border-color:currentColor}
+.skin-picker input:checked+span{color:#171717;background:#eee;border-color:currentColor;font-weight:700}
+.skin-picker input:focus-visible+span{outline:2px solid #eee;outline-offset:2px}
+@media(forced-colors:active){.skin-picker input:checked+span{border:2px solid Highlight}}
 #tabbar .tab{font-size:13px;font-weight:600;padding:5px 16px;border:1px solid var(--steel);border-radius:8px;background:var(--steel-dark);color:#b8bec8;cursor:pointer;transition:background .12s,color .12s}
 #tabbar .tab:hover{color:#fff;border-color:#e2404d}
 #tabbar .tab.cur{background:linear-gradient(180deg,#d21b2a,#8e0d17);border-color:#e2404d;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
@@ -336,8 +344,10 @@ code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-size:1
 .ctxempty{color:#c4ccc8;font-size:11px}
 .ctxbreak{color:var(--accent);font-weight:700;margin:0 2px}
 .spkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:13px;padding:2px 5px 2px 9px;font-size:12px;background:var(--surface);cursor:pointer}
-.spkchip .dot{width:9px;height:9px;border-radius:50%}
-.spkchip.active{border-width:2px;font-weight:600;padding:1px 4px 1px 8px}
+.spkchip,.ctxrec{--speaker-ink:var(--speaker-base)}
+.spkchip .dot{width:9px;height:9px;border-radius:50%;background:var(--speaker-ink)}
+.ctxrec[data-speaker]{border-bottom:2px solid var(--speaker-ink)}
+.spkchip.active{border-color:var(--speaker-ink);border-width:2px;font-weight:600;padding:1px 4px 1px 8px}
 .spkchip .x{border:none;background:none;color:var(--muted);font-size:11px;padding:0 2px;cursor:pointer}
 .spkchip .x:hover{color:var(--warn)}
 #missCount{font-size:11.5px;color:var(--muted);font-weight:600}
@@ -484,6 +494,11 @@ tr.glossrow td{background:#f6faf8;padding:6px 8px}
 .ilg-lbl div{height:26px;line-height:26px;font-size:9.5px;color:var(--muted);letter-spacing:.04em}
 .ilg-word{display:flex;gap:3px;padding:0 8px 0 0;border-right:1px dotted var(--line)}
 .ilg-word:last-child{border-right:none}
+/* The table must not take its minimum width from a whole imported morpheme sequence.
+   Short words still wrap in groups; an oversized group scrolls beside the tier labels. */
+html:not([data-skin="mono"]) .ilg-words{display:flex;flex:1 1 0;min-width:0;container-type:inline-size;flex-wrap:wrap;gap:12px}
+html:not([data-skin="mono"]) .ilg-word{max-width:100%;overflow-x:auto}
+html:not([data-skin="mono"]) .ilg-col{flex:none}
 .ilg-col{display:flex;flex-direction:column;gap:2px}
 .ilg-m{height:26px;line-height:26px;font-family:var(--ipa);font-size:16.5px;font-weight:600;color:var(--ink);padding:0 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ilg-g,.ilg-p{min-width:36px;height:24px;line-height:22px;border:1px dashed var(--line);border-radius:4px;padding:0 4px;font-size:14.5px;font-weight:600;cursor:text;white-space:nowrap}
@@ -679,8 +694,8 @@ html[data-skin="tech"] #tutBtn{background:transparent;border:1px solid var(--acc
 html[data-skin="tech"] #tutBtn:hover{background:rgba(10,125,85,.18);color:#fff}
 html[data-skin="tech"] #tourBtn{background:transparent;border:1px solid #6b7484;color:#cbd3dd;border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:500}
 html[data-skin="tech"] #tourBtn:hover{background:#1e242c;color:#fff;border-color:var(--accent)}
-html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle,html[data-skin="tech"] #skinSelect{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
-html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover,html[data-skin="tech"] #skinSelect:hover{border-color:var(--accent);color:#fff}
+html[data-skin="tech"] #themeBtn,html[data-skin="tech"] #langToggle{border-radius:3px;font-family:var(--mono);border-color:var(--steel)}
+html[data-skin="tech"] #themeBtn:hover,html[data-skin="tech"] #langToggle:hover{border-color:var(--accent);color:#fff}
 /* ロゴ＝プロンプト付きの等幅テキスト（クロームのSVGは隠す） */
 html[data-skin="tech"] #brand .logo svg,html[data-skin="tech"] #brandHero .bh-logo svg{display:none}
 .tlogo{display:none}
@@ -798,10 +813,10 @@ html[data-skin="mono"] :is(#brandInfo,#brandHero) .ini{font:inherit}
 html[data-skin="mono"] :is(#brandInfo,#brandHero) a{text-decoration:underline}
 html[data-skin="mono"] .steplabel{min-width:0;height:auto;padding:0;background:transparent;color:var(--muted);font:inherit}
 html[data-skin="mono"] :is(header .lbl,.app-version,.skin-picker){color:var(--muted)}
-html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#skinSelect,#brandHero .bh-tut,.btn-play){
+html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#brandHero .bh-tut,.btn-play){
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:none;text-shadow:none
 }
-html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#skinSelect,#brandHero .bh-tut,.btn-play):enabled:hover{
+html[data-skin="mono"] :is(header button,#tabbar .tab,#tutBtn,#tourBtn,#themeBtn,#langToggle,#brandToggle,#brandHero .bh-tut,.btn-play):enabled:hover{
   background:var(--accent-soft);border-color:var(--ink)
 }
 html[data-skin="mono"] :is(button.primary,#tabbar .tab.cur,#entryPages .download-link,.btn-big){
@@ -827,6 +842,18 @@ html[data-skin="mono"] .dict-entry-tags>.dict-entry-type{border-style:dashed}
 html[data-skin="mono"] :is(.spkchip.active,.ctxrec.cur,.anrow.cur){outline:2px solid var(--ink);outline-offset:-2px;background:var(--accent-soft)}
 html[data-skin="mono"] tr.selrow>td{background:var(--accent-soft)}
 html[data-skin="mono"] tr.selrow>td:first-child{box-shadow:inset 3px 0 var(--ink)}
+html[data-skin="mono"] .skin-picker input:checked+span{color:var(--surface);background:var(--ink)}
+html[data-skin="mono"] .skin-picker input:focus-visible+span{outline-color:var(--ink)}
+html[data-skin="mono"] :is(#wsAdd,#palToggle,#palKeys,.pgroup button .kb,.ctxempty,#brandInfo .sep,#brandHero .sep){color:var(--muted)}
+html[data-skin="mono"] #paletteCard.keymode #palKeys{color:var(--surface);background:var(--ink)}
+html[data-skin="mono"] :is(#anDict,.anrow .mh,#corpusSessions){overflow-wrap:anywhere}
+html[data-skin="mono"] #anCols select{max-width:100%}
+html[data-skin="mono"] .ctxrec{white-space:normal;overflow-wrap:anywhere}
+html[data-skin="mono"] .exig .w{max-width:100%;flex-wrap:wrap}
+html[data-skin="mono"] .exig .c{min-width:0;max-width:100%}
+html[data-skin="mono"][data-entry="work"]:has(#tabAnno:not(.hidden)){
+  scroll-padding-top:var(--anno-pinned-top,0px);scroll-padding-bottom:var(--anno-palette-height,0px)
+}
 /* Keep tier labels beside their values, even when an imported utterance contains one long sequence of morphemes. */
 html[data-skin="mono"] #cardTable{container-type:inline-size;--tier-label:4.5rem;--tier-gap:8px}
 html[data-skin="mono"] #cardTable table{--id-col:minmax(0,1fr);--meta-cols:4rem 3rem var(--id-col);display:block}
@@ -880,7 +907,8 @@ html[data-skin="mono"] #missCtl button.hot{background:var(--surface);border-colo
 html[data-skin="mono"] #missCtl button:enabled:hover{background:var(--accent-soft);border-color:var(--ink)}
 html[data-skin="mono"] :is(.eaf-mapping th,.folder-source pre){color:var(--ink);background:var(--surface)}
 html[data-skin="mono"] dialog::backdrop{background:rgb(0 0 0 / 55%)}
-html[data-skin="mono"][data-theme="dark"] :is(#palWave,.spkchip .dot){filter:invert(1)}
+html[data-skin="mono"] :is(.spkchip,.ctxrec){--speaker-ink:var(--speaker-light)}
+html[data-skin="mono"][data-theme="dark"] :is(.spkchip,.ctxrec){--speaker-ink:var(--speaker-dark)}
 </style>
 </head>
 <body>
@@ -932,7 +960,12 @@ html[data-skin="mono"][data-theme="dark"] :is(#palWave,.spkchip .dot){filter:inv
     <button type="button" id="entryLink">利用方法</button>
     <button type="button" id="tutBtn" data-tutorial>▶ チュートリアル動画</button>
     <button type="button" id="tourBtn" title="BLTの使い方を順に案内します"><span class="decor-icon" aria-hidden="true">🧭 </span>使い方ツアー</button>
-    <label class="skin-picker"><span>外観</span><select id="skinSelect"><option value="tech">Tech</option><option value="rock">Rock</option><option value="mono">モノクロ</option></select></label>
+    <div id="skinPicker" class="skin-picker" role="radiogroup" aria-labelledby="skinLabel">
+      <span id="skinLabel">外観</span>
+      <label><input type="radio" name="blt-skin" value="rock"><span><i aria-hidden="true">♫</i>Rock</span></label>
+      <label><input type="radio" name="blt-skin" value="tech"><span><i aria-hidden="true">›_</i>Tech</span></label>
+      <label><input type="radio" name="blt-skin" value="mono"><span><i aria-hidden="true">✎</i>Chalk</span></label>
+    </div>
     <button type="button" id="themeBtn" title="ライト／ダークの切替" aria-label="テーマ切替">☾</button>
     <button type="button" id="langToggle" data-i18n-skip title="Switch language / 言語切替">English</button>
   </div>
@@ -1466,11 +1499,17 @@ let viewSpeaker='';
 let speakers=['A'], activeSpk='A';   // 話者リストと、新規レコードの話者
 const SPK_COLORS=['#3d4550','#b4540f','#2e9e8a','#8a4fb0','#a8852a','#318a5a','#b02e6a'];
 const MONO_SPEAKERS=['#252525','#696969','#454545','#5b5b5b'];
+const darkSpeakerInks=MONO_SPEAKERS.map(inverseGray);
 const MONO_DASHES=[[],[7,3],[2,3],[7,3,2,3]];
 function monoSkin(){return document.documentElement.dataset.skin==='mono'}
 function spkColor(id){
-  const colors=monoSkin()?MONO_SPEAKERS:SPK_COLORS;
+  const colors=monoSkin()?(document.documentElement.dataset.theme==='dark'?darkSpeakerInks:MONO_SPEAKERS):SPK_COLORS;
   return colors[Math.max(0,speakers.indexOf(id))%colors.length];
+}
+// Let CSS switch the visible speaker marks without rebuilding the transcript or moving its scroll position.
+function speakerStyle(id){
+  const i=Math.max(0,speakers.indexOf(id)), neutral=i%MONO_SPEAKERS.length;
+  return '--speaker-base:'+SPK_COLORS[i%SPK_COLORS.length]+';--speaker-light:'+MONO_SPEAKERS[neutral]+';--speaker-dark:'+darkSpeakerInks[neutral];
 }
 function ensureSpk(id){if(id&&!speakers.includes(id))speakers.push(id)}
 // 同じ話者の区間とだけ重なりを判定（別話者との重なりは許す）
@@ -1493,10 +1532,10 @@ function renderSpkBar(){
   wrap.innerHTML=speakers.map(id=>{
     const n=segs.filter(s=>s.spk===id).length;
     const tr=multiCh?trackOf(id):null;
-    return '<span class="spkchip'+(id===activeSpk?' active':'')+'" data-spk="'+escHtml(id)
-      +'" style="'+(id===activeSpk?'border-color:'+spkColor(id)+';':'')+'"'
+    return '<span data-i18n-skip class="spkchip'+(id===activeSpk?' active':'')+'" data-spk="'+escHtml(id)
+      +'" style="'+speakerStyle(id)+'"'
       +(tr&&tr.name?' title="'+escHtml(tr.name)+'"':'')+'>'
-      +'<span class="dot" style="background:'+spkColor(id)+'"></span>'+escHtml(id)
+      +'<span class="dot"></span>'+escHtml(id)
       +'<span class="note" style="font-size:10px">'+n+'</span>'
       +(!multiCh&&speakers.length>1?'<button type="button" class="x" data-delspk="'+escHtml(id)+'" title="この話者を削除">✕</button>':'')
       +'</span>';
@@ -1686,9 +1725,9 @@ async function chooseEafTierRoles(groups){
     for(const h of (en?['EAF tier','Example annotation','BLT field']:['EAFの層','注釈の例','BLTの割り当て先']))add(head,'th',h);
     const body=table.createTBody(), selects=new Map();
     for(const tier of tiers){
-      const row=body.insertRow();add(row,'th',tier.id).scope='row';
+      const row=body.insertRow(),name=add(row,'th',tier.id);name.scope='row';name.dataset.i18nSkip='';
       const sample=tier.anns.find(a=>a.val)?.val||'';
-      const cell=row.insertCell();cell.textContent=sample;cell.title=sample;
+      const cell=row.insertCell();cell.dataset.i18nSkip='';cell.textContent=sample;cell.title=sample;
       const dest=row.insertCell(), initial=chosen.get(tier.id), summary=add(dest,'span',roles[initial]);
       const sel=document.createElement('select');dest.append(sel);
       rows.push({tier,chosen,sel,summary,initial});
@@ -2695,8 +2734,10 @@ const wave=$('wave'), ovw=$('ovw');
 function fitCanvas(c){
   const dpr=window.devicePixelRatio||1;
   const w=c.clientWidth,h=c.clientHeight;
-  if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}
-  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const pixelWidth=Math.round(w*dpr),pixelHeight=Math.round(h*dpr);
+  if(c.width!==pixelWidth)c.width=pixelWidth;
+  if(c.height!==pixelHeight)c.height=pixelHeight;
+  const g=c.getContext('2d');g.setTransform(w?pixelWidth/w:1,0,0,h?pixelHeight/h:1,0,0);
   return [g,w,h];
 }
 const tx=t=>(t-view.t0)/(view.t1-view.t0)*wave.clientWidth;
@@ -2753,14 +2794,10 @@ function inverseGray(hex){
   return '#'+(255-parseInt(hex.slice(1,3),16)).toString(16).padStart(2,'0').repeat(3);
 }
 const darkWaveInk=Object.fromEntries(Object.entries(lightWaveInk).map(([key,color])=>[key,inverseGray(color)]));
-const darkSpeakerInks=MONO_SPEAKERS.map(inverseGray);
+
 function wavePalette(){
   if(!monoSkin())return classicWaveInk;
   return document.documentElement.dataset.theme==='dark'?darkWaveInk:lightWaveInk;
-}
-function waveSpeakerInk(id,ink){
-  if(ink!==darkWaveInk)return spkColor(id);
-  return darkSpeakerInks[Math.max(0,speakers.indexOf(id))%darkSpeakerInks.length];
 }
 function drawReviewStrips(g,width,start,end,y){
   if(!monoSkin()||!$('chkMissed').checked||!missed.length||end<=start)return;
@@ -2799,7 +2836,7 @@ function draw(){
     speakers.forEach((id,li)=>{
       const y=wy1+li*LH;
       if(li>0){g.strokeStyle=ink.lane;g.beginPath();g.moveTo(0,y+.5);g.lineTo(w,y+.5);g.stroke()}
-      g.fillStyle=id===activeSpk?waveSpeakerInk(id,ink):ink.ticks;
+      g.fillStyle=id===activeSpk?spkColor(id):ink.ticks;
       g.fillText(id,3,y+LH/2+3);
     });
   }
@@ -2834,7 +2871,7 @@ function draw(){
   g.font=MONO;
   segs.forEach((s,i)=>{
     if(s.t1<view.t0||s.t0>view.t1)return;
-    const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=waveSpeakerInk(s.spk,ink);
+    const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=spkColor(s.spk);
     g.fillStyle=seld?hexA(ink.selection,.20):hexA(col,.07);
     g.fillRect(x0,wy0,x1-x0,wy1-wy0);
     drawSegmentEdges(g,x0,x1,wy0,h,s.spk,seld,col,ink);
@@ -2921,7 +2958,7 @@ function drawOvw(){
   drawMiniWave(g,w,h-8,0,env.dur,ink.overview);
   // 区間マーカー（話者色）
   segs.forEach((s,i)=>{
-    g.fillStyle=i===sel?ink.edge:hexA(waveSpeakerInk(s.spk,ink),.65);
+    g.fillStyle=i===sel?ink.edge:hexA(spkColor(s.spk),.65);
     g.fillRect(s.t0/env.dur*w,h-7,Math.max(1.5,(s.t1-s.t0)/env.dur*w),6);
   });
   // 取りこぼしマーカー（上端の赤）
@@ -2984,7 +3021,7 @@ function drawMulti(g,w,h,ink){
   // 各話者バンド
   speakers.forEach((spk,si)=>{
     const y0=top+si*TH, y1=y0+TH, cy=(y0+y1)/2, amp=TH/2*0.82;
-    const tr=trackOf(spk), e=tr?tr.env:null, col=waveSpeakerInk(spk,ink), act=spk===activeSpk;
+    const tr=trackOf(spk), e=tr?tr.env:null, col=spkColor(spk), act=spk===activeSpk;
     if(act){g.fillStyle=hexA(col,.05);g.fillRect(0,y0,w,TH)}
     if(si>0){g.strokeStyle=ink.multiLane;g.beginPath();g.moveTo(0,y0+.5);g.lineTo(w,y0+.5);g.stroke()}
     g.strokeStyle=ink.grid;g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
@@ -3267,13 +3304,13 @@ function zoomCenter(f){
 }
 // 波形カードのsticky位置をヘッダーの高さに追従させる
 function syncStickyTop(){
-  const hh=document.querySelector('header').offsetHeight;
-  const bar=$('wsBar'); let bh=0;
-  if(bar){bar.style.top=hh+'px'; bh=bar.offsetHeight;}   // タブ列はヘッダー直下に貼り付く
-  $('waveCol').style.top=(hh+bh+4)+'px';
-  // 左サイドバー（パネル4操作部）は、上部固定の波形のすぐ下に貼り付ける
-  const side=$('annoSide');
-  if(side)side.style.top=(hh+bh+$('waveCol').offsetHeight+10)+'px';
+  const headerHeight=document.querySelector('header').offsetHeight;
+  const bar=$('wsBar'), waveCol=$('waveCol');
+  bar.style.top=headerHeight+'px';
+  const waveTop=headerHeight+bar.offsetHeight+4;
+  waveCol.style.top=waveTop+'px';
+  $('annoSide').style.top=(waveTop+waveCol.offsetHeight+6)+'px';
+  document.documentElement.style.setProperty('--anno-pinned-top',(waveTop+waveCol.offsetHeight)+'px');
 }
 syncStickyTop();
 window.addEventListener('resize',()=>{syncStickyTop();if(env){draw();drawOvw()}});
@@ -3892,10 +3929,9 @@ function renderContext(){
   const bdrViz=hasBdr();   // 文境界コーディング中は文末で区切って表示
   box.innerHTML=segs.map((s,i)=>{
     const v=layerValueOf(s,ctxLayer);
-    const col=speakers.length>1?spkColor(s.spk):'';
     const disp=v?escHtml(v):'<span class="ctxempty">·'+(i+1)+'</span>';
-    let html='<span class="ctxrec'+(i===sel?' cur':'')+'" data-i="'+i+'" title="#'+(i+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'"'
-      +(col?' style="border-bottom:2px solid '+col+'"':'')+'>'+disp+'</span>';
+    let html='<span data-i18n-skip class="ctxrec'+(i===sel?' cur':'')+'" data-i="'+i+'" title="#'+(i+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'"'
+      +(speakers.length>1?' data-speaker style="'+speakerStyle(s.spk)+'"':'')+'>'+disp+'</span>';
     // 文末（最後の形態素が EOS、または単独文の BOS でピリオド終わり）で区切りを入れる
     if(bdrViz){
       const bc=(s.tv||{}).bdr||[]; const ms=flatMorphs(s);
@@ -3937,7 +3973,7 @@ function subrowOn(){
 function glossRowHtml(s,i){
   const tv=s.tv||{};
   let inner='';
-  const tline=t=>'<div class="tline"><span class="tlbl">'+escHtml(t.name)+'</span>'
+  const tline=t=>'<div class="tline"><span class="tlbl" data-i18n-skip>'+escHtml(t.name)+'</span>'
     +'<div class="tval" contenteditable="true" data-t="'+escHtml(t.name)+'">'+escHtml(tv[t.name]||'')+'</div></div>';
   // morphの分割元になっている層はグリッドの上に表示（全レイヤー表示時のみ）
   const srcTier=morphSrc!=='text'?segTiers().find(t=>t.name===morphSrc):null;
@@ -3953,12 +3989,12 @@ function glossRowHtml(s,i){
     let k=0;
     const cols=words.map(ws=>'<div class="ilg-word">'+ws.map(m=>{
       const mi=k++;
-      return '<div class="ilg-col"><div class="ilg-m">'+escHtml(dispMorph(m))+'</div>'
+      return '<div class="ilg-col"><div class="ilg-m" data-i18n-skip>'+escHtml(dispMorph(m))+'</div>'
         +mts.map(t=>{const ro=(t.name==='bdr'||t.name==='wbdr');
           return '<div class="ilg-g'+(ro?' ro':'')+'"'+(ro?'':' contenteditable="true"')+' data-f="'+escHtml(t.name)+'" data-mi="'+mi+'" title="'+escHtml(t.name)+(ro?'（自動コーディング）':'')+'">'+escHtml(((tv[t.name])||[])[mi]||'')+'</div>';}).join('')
         +'</div>';
     }).join('')+'</div>').join('');
-    inner+='<div class="ilg"><div class="ilg-lbl"><div>morph</div>'+mts.map(t=>'<div title="'+escHtml(t.name)+'">'+escHtml(t.name)+'</div>').join('')+'</div>'
+    inner+='<div class="ilg"><div class="ilg-lbl" data-i18n-skip><div>morph</div>'+mts.map(t=>'<div title="'+escHtml(t.name)+'">'+escHtml(t.name)+'</div>').join('')+'</div>'
       +(k?'<div class="ilg-words">'+cols+'</div>':'<span class="note">'+escHtml(morphSrc==='text'?'text':morphSrc)+' を入力すると形態素に分割されます（- ＝ ＋ が区切り）</span>')
       +'</div>';
   }
@@ -4049,11 +4085,15 @@ $('viewSpeaker').addEventListener('change',()=>{
   renderTable();afterSelChange(false);
 });
 $('viewLayer').addEventListener('change',()=>{viewLayer=$('viewLayer').value;renderTable()});
+function annotationPinnedBottom(){
+  if(monoSkin())return parseFloat(document.documentElement.style.getPropertyValue('--anno-pinned-top'))||0;
+  return Math.max(0,$('waveCol').getBoundingClientRect().bottom);
+}
 function rowIntoView(i){
   const tr=$('tb').querySelector('tr[data-i="'+i+'"]:not(.glossrow)');
   if(!tr)return;
   // 上部固定の波形パネルの下端を求め、レコード行がその下に来るようにスクロール（隠れ防止）
-  const wc=$('waveCol'); const stickyBottom=wc?Math.max(0,wc.getBoundingClientRect().bottom):0;
+  const stickyBottom=annotationPinnedBottom();
   const r=tr.getBoundingClientRect(), margin=14;
   const bottom=window.innerHeight-margin-palH();   // IPAパレット表示中はその上端までを可視域とする
   if(r.top<stickyBottom+margin) window.scrollBy(0, r.top-stickyBottom-margin);
@@ -4499,11 +4539,17 @@ let palHideTimer=null;
 function reservePalSpace(){
   const h=$('paletteCard').classList.contains('show')?$('paletteCard').offsetHeight:0;
   document.body.style.paddingBottom=(h+14)+'px';
+  document.documentElement.style.setProperty('--anno-palette-height',h+'px');
   const fb=$('fbOpen'); if(fb)fb.style.bottom=(h?h+10:18)+'px';
 }
 function palH(){const pc=$('paletteCard');return pc&&pc.classList.contains('show')?pc.offsetHeight:0}
 reservePalSpace();
 window.addEventListener('resize',reservePalSpace);
+if(window.ResizeObserver){
+  const headerObserver=new ResizeObserver(syncStickyTop);
+  headerObserver.observe(document.querySelector('header'));headerObserver.observe($('wsBar'));
+  new ResizeObserver(reservePalSpace).observe($('paletteCard'));
+}
 // IPAパレットの最小化（下に格納）状態。↑↓ボタンで切替、設定は保持
 /* プロジェクト（.json）に保存されたパレット構成を復元する。
    再開時は「もう記号は決まっている」状態なので、パレットは畳んで置いておく（↑開くでいつでも出せる） */
@@ -4559,8 +4605,7 @@ document.addEventListener('focusin',e=>{
     setTimeout(()=>{
       if(performance.now()-lastPointerT>=400)try{
         const r=cell.getBoundingClientRect();
-        const wc=$('waveCol');
-        const top=(wc?Math.max(0,wc.getBoundingClientRect().bottom):0)+8;
+        const top=annotationPinnedBottom()+8;
         const bottom=window.innerHeight-palH()-10;
         if(r.bottom>bottom)window.scrollBy(0,r.bottom-bottom);
         else if(r.top<top)window.scrollBy(0,r.top-top);
@@ -4773,17 +4818,18 @@ function palWaveWindow(){
 function drawPalWave(){
   const c=$('palWave'); if(!c||!c.clientWidth)return;
   const [g,w,h]=fitCanvas(c);
-  g.fillStyle='#fff'; g.fillRect(0,0,w,h);
+  const ink=wavePalette();
+  g.fillStyle=ink.paper; g.fillRect(0,0,w,h);
   const win=palWaveWindow();
-  if(!win){g.fillStyle='#aab2bf';g.font=MONO;g.fillText('（区間を選ぶと波形が出ます）',8,h/2+3);return;}
+  if(!win){g.fillStyle=ink.rulerText;g.font=MONO;g.fillText('（区間を選ぶと波形が出ます）',8,h/2+3);return;}
   const {s,a,b,e}=win, span=Math.max(1e-3,b-a), cy=h/2, amp=h/2*0.86, col=spkColor(s.spk);
   const T2X=t=>(t-a)/span*w;
   // 区間範囲を薄く塗る＋境界線
   g.fillStyle=hexA(col,.10); g.fillRect(T2X(s.t0),0,Math.max(1,T2X(s.t1)-T2X(s.t0)),h);
   g.strokeStyle=col; g.beginPath(); g.moveTo(T2X(s.t0)+.5,0); g.lineTo(T2X(s.t0)+.5,h); g.moveTo(T2X(s.t1)-.5,0); g.lineTo(T2X(s.t1)-.5,h); g.stroke();
-  g.strokeStyle='#e7ece9'; g.beginPath(); g.moveTo(0,cy+.5); g.lineTo(w,cy+.5); g.stroke();
+  g.strokeStyle=ink.grid; g.beginPath(); g.moveTo(0,cy+.5); g.lineTo(w,cy+.5); g.stroke();
   // 波形
-  g.fillStyle='#5a6b7a';
+  g.fillStyle=monoSkin()?ink.wave:'#5a6b7a';
   for(let x=0;x<w;x++){
     const f0=Math.floor((a+span*x/w)*FR), f1=Math.max(f0+1,Math.floor((a+span*(x+1)/w)*FR));
     if(f0>=e.mn.length)break;
@@ -4794,11 +4840,11 @@ function drawPalWave(){
   }
   // スクラブ選択
   if(palSel){const x0=T2X(Math.min(palSel.a,palSel.b)), x1=T2X(Math.max(palSel.a,palSel.b));
-    g.fillStyle='rgba(245,185,66,.30)'; g.fillRect(x0,0,Math.max(1,x1-x0),h);
-    g.strokeStyle='#d99a14'; g.strokeRect(x0+.5,.5,Math.max(1,x1-x0),h-1);}
+    g.fillStyle=hexA(ink.selection,.30); g.fillRect(x0,0,Math.max(1,x1-x0),h);
+    g.strokeStyle=ink.edge; g.strokeRect(x0+.5,.5,Math.max(1,x1-x0),h-1);}
   // 再生ヘッド
   if(actAudio&&!actAudio.paused){const t=actAudio.currentTime; if(t>=a&&t<=b){const x=T2X(t);
-    g.strokeStyle='#b4540f'; g.lineWidth=2; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); g.lineWidth=1;}}
+    g.strokeStyle=ink.playhead; g.lineWidth=2; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); g.lineWidth=1;}}
 }
 const palX2T=cx=>{const win=palWaveWindow(); if(!win)return null; const r=$('palWave').getBoundingClientRect(); return win.a+(cx-r.left)/r.width*(win.b-win.a);};
 $('palWave').addEventListener('mousedown',e=>{
@@ -5611,8 +5657,8 @@ function renderIndex(){
     const dt=dominantType(e), gl=e.gloss||'グロス未入力';
     return '<div class="anrow'+(e.key===anSel?' cur':'')+'" data-h="'+escHtml(e.head)+'" data-entry="'+escHtml(e.key)+'">'
       +'<span class="tybadge '+dt+'">'+TYLABEL[dt]+'</span>'
-      +'<span class="mh">'+escHtml(e.head)+(formSummary(e.forms,e.head)?' <small>〔'+escHtml(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span>'
-      +'<span class="gl">'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
+      +'<span class="mh" data-i18n-skip>'+escHtml(e.head)+(formSummary(e.forms,e.head)?' <small>〔'+escHtml(Object.keys(e.forms).filter(f=>f!==e.head).join('、'))+'〕</small>':'')+'</span>'
+      +'<span class="gl"'+(e.gloss?' data-i18n-skip':'')+'>'+escHtml(gl)+'</span><span class="cnt">'+e.count+'</span></div>';
   }).join('')||'<div class="note" style="padding:10px">該当なし</div>';
 }
 // A manual rule applies to a dictionary head within one gloss. A token-specific
@@ -5863,7 +5909,7 @@ function exampleHtml(si,hitK){
          +'<span class="rid">#'+(si+1)+(speakers.length>1?(' '+escHtml(s.spk)):'')+'</span>'
          +'<button type="button" class="explay anjump" data-si="'+si+'" style="margin-left:auto" title="注釈タブでこのレコードを開く">注釈で開く</button>')
     +'</div>'
-    +'<div class="exig">';
+    +'<div class="exig" data-i18n-skip>';
   let cur='';
   info.forEach((mi,k)=>{
     const wb=k===0||/[\s=]/.test(before[k]||'');
@@ -5872,7 +5918,7 @@ function exampleHtml(si,hitK){
   });
   if(cur)html+='<div class="w">'+cur+'</div>';
   html+='</div>';
-  if(s.note)html+='<div class="extrans">‘'+escHtml(s.note)+'’</div>';
+  if(s.note)html+='<div class="extrans" data-i18n-skip>‘'+escHtml(s.note)+'’</div>';
   html+='</div>';
   return html;
 }
@@ -6383,6 +6429,8 @@ function switchTab(name){
   $('tabAnalysis').classList.toggle('hidden',name!=='analysis');
   $('tabSearch').classList.toggle('hidden',name!=='search');
   if(name!=='anno'&&corpusOn()){wsCapture();corpusRecs=null;anIndexCache=null;}   // タブの最新状態で串刺しを引き直す
+  reservePalSpace();
+  if(name==='anno'&&env){syncStickyTop();draw();drawOvw();drawPalWave();}
   if(name==='analysis')refreshAnalysis();
   if(name==='search'){refreshSearch();refreshSearchNote();}
 }
@@ -6512,10 +6560,10 @@ function kwicRow(si,id,prev,left,key,right,next,sub,mi,rec){
   const toggle=rec?'<button type="button" class="kwic-toggle" aria-expanded="false">詳細注釈</button>':'';
   return '<tr class="kwic-row '+(rec?'corpus-hit':'srch-jump')+'" data-si="'+si+'"'+(mi!=null?' data-mi="'+mi+'"':'')+'>'
     +'<td class="kwic-id">'+toggle+(rec&&corpusAudioOf(rec)?'<button type="button" class="explay kplay" title="このレコードを再生">▶</button> ':'')+'<span data-i18n-skip>'+escHtml(id||'')+'</span></td>'
-    +'<td class="kwic-l">'+L+'</td>'
-    +'<td class="kwic-k">'+(key?'<mark>'+escHtml(key)+'</mark>':'')+'</td>'
-    +'<td class="kwic-r">'+R+'</td>'
-    +'<td class="kwic-sub">'+escHtml(sub||'')+'</td></tr>';
+    +'<td class="kwic-l" data-i18n-skip>'+L+'</td>'
+    +'<td class="kwic-k" data-i18n-skip>'+(key?'<mark>'+escHtml(key)+'</mark>':'')+'</td>'
+    +'<td class="kwic-r" data-i18n-skip>'+R+'</td>'
+    +'<td class="kwic-sub" data-i18n-skip>'+escHtml(sub||'')+'</td></tr>';
 }
 function renderSearchResults(unit,res,msg){
   const box=$('srchResults');
@@ -7314,22 +7362,22 @@ $('dlDict').addEventListener('click',async()=>{
     if(d){ root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme','dark'); }
     try{ localStorage.setItem(KEY, d?'light':'dark'); }catch(e){}
     sync();
-    if(monoSkin()&&env){draw();drawOvw();}
+    if(monoSkin()&&env&&wave.clientWidth){draw();drawOvw();drawPalWave();}
   });
   sync();
 })();
 /* 外観は作業データと分けて、このブラウザに記憶する。 */
 (function(){
-  const root=document.documentElement, picker=document.getElementById('skinSelect');
-  picker.value=root.dataset.skin||'rock';
-  picker.addEventListener('change',()=>{
-    const skin=picker.value;
+  const root=document.documentElement, picker=$('skinPicker');
+  for(const radio of picker.querySelectorAll('input'))radio.checked=radio.value===(root.dataset.skin||'rock');
+  picker.addEventListener('change',event=>{
+    const skin=event.target.value;
     if(skin==='rock')delete root.dataset.skin;
     else root.dataset.skin=skin;
     try{localStorage.setItem('blt_skin',skin)}catch(e){}
-    renderSpkBar();renderContext();
     reservePalSpace();syncStickyTop();
-    draw();drawOvw();drawPalWave();
+    if(wave.clientWidth){draw();drawOvw();}
+    drawPalWave();
   });
 })();
 </script>
@@ -7399,7 +7447,7 @@ $('dlDict').addEventListener('click',async()=>{
     "gloss の大文字略語を小型大文字にします（Word・gb4e）":"Use small caps for uppercase gloss abbreviations in Word and gb4e",
     "チュートリアル動画（YouTube・新しいタブで開きます）":"Open the tutorial video on YouTube in a new tab",
     "BLTの使い方を順に案内します":"Take a guided tour of BLT",
-    "外観":"Appearance","モノクロ":"Monochrome",
+    "外観":"Appearance",
     "ライト／ダークの切替":"Switch between light and dark mode",
     "Switch language / 言語切替":"Switch language",
     "YouTubeで開きます（新しいタブ）":"Open on YouTube in a new tab",
@@ -7719,11 +7767,21 @@ if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('fo
    as HTTP. No workspace, permissions, or user annotations have been loaded yet. */
 (()=>{
   const edition=document.documentElement.cloneNode(false);
-  edition.dataset.edition='standalone';edition.dataset.skin='tech';
+  edition.dataset.edition='standalone';
   edition.removeAttribute('data-entry');edition.removeAttribute('data-theme');
-  const shell=edition.outerHTML.replace('</html>','');
-  const source=new Blob(['<!DOCTYPE html>\n',shell,document.head.outerHTML,document.body.outerHTML,'</html>'],{type:'text/html;charset=utf-8'});
-  document.getElementById('downloadStandalone').href=URL.createObjectURL(source);
+  const page=new Blob([document.head.outerHTML,document.body.outerHTML,'</html>']);
+  const download=document.getElementById('downloadStandalone');
+  let currentUrl;
+  function setDownloadSkin(skin){
+    if(skin==='rock')delete edition.dataset.skin;else edition.dataset.skin=skin;
+    const shell=edition.outerHTML.replace('</html>','');
+    const next=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n',shell,page],{type:'text/html;charset=utf-8'}));
+    download.href=next;
+    if(currentUrl)URL.revokeObjectURL(currentUrl);
+    currentUrl=next;
+  }
+  setDownloadSkin(document.documentElement.dataset.skin||'rock');
+  document.getElementById('skinPicker').addEventListener('change',event=>setDownloadSkin(event.target.value));
   for(const template of document.querySelectorAll('script[type="application/x-blt-init"]')){
     const script=document.createElement('script');
     script.textContent=template.textContent;

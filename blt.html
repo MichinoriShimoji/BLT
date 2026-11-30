@@ -465,6 +465,8 @@ td.numtime{text-align:center;white-space:nowrap;min-width:60px}
 .numtime .rtime:focus{color:var(--ink)}
 /* text と trans を縦に並べる列 */
 td.ttcell{min-width:220px}
+.tt-tier,.ilg-words{display:contents}
+.tt-label{display:none}
 .ttline{cursor:text;padding:2px 3px;border-radius:3px;min-height:18px;font-family:var(--ipa);font-size:17px;font-weight:600;color:var(--ink)}
 .ttline.ttrans{font-family:inherit;font-size:14.5px;font-weight:500;color:#3b424d;margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}
 tr.selrow td{background:#fdf6e6}
@@ -825,6 +827,42 @@ html[data-skin="mono"] .dict-entry-tags>.dict-entry-type{border-style:dashed}
 html[data-skin="mono"] :is(.spkchip.active,.ctxrec.cur,.anrow.cur){outline:2px solid var(--ink);outline-offset:-2px;background:var(--accent-soft)}
 html[data-skin="mono"] tr.selrow>td{background:var(--accent-soft)}
 html[data-skin="mono"] tr.selrow>td:first-child{box-shadow:inset 3px 0 var(--ink)}
+/* Keep tier labels beside their values, even when an imported utterance contains one long sequence of morphemes. */
+html[data-skin="mono"] #cardTable{container-type:inline-size;--tier-label:4.5rem;--tier-gap:8px}
+html[data-skin="mono"] #cardTable table{--id-col:minmax(0,1fr);--meta-cols:4rem 3rem var(--id-col);display:block}
+html[data-skin="mono"] #cardTable table:has(.tt-head){--id-col:minmax(5rem,8rem)}
+html[data-skin="mono"] #cardTable table:has(.spk-head){--meta-cols:4rem 3rem var(--id-col) 3.5rem}
+html[data-skin="mono"] #cardTable :is(thead,tbody){display:block}
+html[data-skin="mono"] #cardTable tr{display:grid;grid-template-columns:var(--meta-cols)}
+html[data-skin="mono"] #cardTable table:has(.tt-head) tr{grid-template-columns:var(--meta-cols) minmax(0,1fr)}
+html[data-skin="mono"] #cardTable :is(th,td){min-width:0;overflow-wrap:anywhere}
+html[data-skin="mono"] #cardTable tr.glossrow td:first-child{display:none}
+html[data-skin="mono"] #cardTable :is(tr.glossrow td:last-child,tr:not([data-i]) td.note){grid-column:1/-1}
+html[data-skin="mono"] #cardTable table:has(.tt-head) tr.glossrow td:last-child{grid-column:-2/-1}
+html[data-skin="mono"] #cardTable :is(.tt-tier,.tline,.ilg){
+  display:grid;grid-template-columns:var(--tier-label) minmax(0,1fr);column-gap:var(--tier-gap);align-items:baseline
+}
+html[data-skin="mono"] #cardTable :is(.tt-label,.tlbl,.ilg-lbl>div){
+  display:block;min-width:0;text-align:start;font:500 11px/1.4 var(--ui);color:var(--muted)
+}
+html[data-skin="mono"] #cardTable :is(.ttline,.tval,.ilg-m,.ilg-g:not(.ro)){font-size:14px;font-weight:500}
+html[data-skin="mono"] #cardTable .ttline{min-width:0;line-height:1.5;padding:1px 4px}
+html[data-skin="mono"] #cardTable .tt-tier+.tt-tier{border-top:1px dashed var(--line);margin-top:2px}
+html[data-skin="mono"] #cardTable .ttrans{border:0;margin:0;color:var(--muted)}
+html[data-skin="mono"] #cardTable .ilg{align-items:start}
+html[data-skin="mono"] #cardTable .ilg-words{display:flex;align-items:start;gap:12px;min-width:0;overflow-x:auto}
+html[data-skin="mono"] #cardTable .ilg-word{flex:none}
+html[data-skin="mono"] #cardTable :is(.ilg-lbl,.ilg-col){gap:2px}
+html[data-skin="mono"] #cardTable :is(.ilg-lbl>div,.ilg-m,.ilg-g){height:24px;line-height:22px}
+html[data-skin="mono"] #cardTable .ilg-lbl>div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:1039px){html[data-skin="mono"] #tableCol{width:100%}}
+@container (max-width:40rem){
+  html[data-skin="mono"] #cardTable table:has(.tt-head){--id-col:minmax(0,1fr)}
+  html[data-skin="mono"] #cardTable table:has(.tt-head) tr{grid-template-columns:var(--meta-cols)}
+  html[data-skin="mono"] #cardTable .tt-head{display:none}
+  html[data-skin="mono"] #cardTable .ttcell,
+  html[data-skin="mono"] #cardTable table:has(.tt-head) tr.glossrow td:last-child{grid-column:1/-1}
+}
 html[data-skin="mono"] .kwic-panel{--igt-gloss:var(--muted);--igt-hit:var(--sel);--igt-hit-ink:var(--ink)}
 html[data-skin="mono"] :is(.kwic-k mark,.exig .c.hit .m){color:var(--ink);background:var(--sel);text-decoration:underline}
 html[data-skin="mono"] .kwic-align .igt-form td.matched{box-shadow:inset 0 2px var(--ink)}
@@ -3920,8 +3958,8 @@ function glossRowHtml(s,i){
           return '<div class="ilg-g'+(ro?' ro':'')+'"'+(ro?'':' contenteditable="true"')+' data-f="'+escHtml(t.name)+'" data-mi="'+mi+'" title="'+escHtml(t.name)+(ro?'（自動コーディング）':'')+'">'+escHtml(((tv[t.name])||[])[mi]||'')+'</div>';}).join('')
         +'</div>';
     }).join('')+'</div>').join('');
-    inner+='<div class="ilg"><div class="ilg-lbl"><div>morph</div>'+mts.map(t=>'<div>'+escHtml(t.name)+'</div>').join('')+'</div>'
-      +(k?cols:'<span class="note">'+escHtml(morphSrc==='text'?'text':morphSrc)+' を入力すると形態素に分割されます（- ＝ ＋ が区切り）</span>')
+    inner+='<div class="ilg"><div class="ilg-lbl"><div>morph</div>'+mts.map(t=>'<div title="'+escHtml(t.name)+'">'+escHtml(t.name)+'</div>').join('')+'</div>'
+      +(k?'<div class="ilg-words">'+cols+'</div>':'<span class="note">'+escHtml(morphSrc==='text'?'text':morphSrc)+' を入力すると形態素に分割されます（- ＝ ＋ が区切り）</span>')
       +'</div>';
   }
   // 区間系の層（抽出時は該当層だけ）
@@ -3966,8 +4004,8 @@ function renderTable(){
   page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(indices.length/PAGE)-1)));
   const v=visCols(), start=page*PAGE;
   $('tbHead').innerHTML='<tr><th>#</th><th></th><th>ID</th>'
-    +(v.spk?'<th>spk</th>':'')
-    +((v.text||v.trans)?'<th>'+escHtml(mainTextName)+' / trans</th>':'')
+    +(v.spk?'<th class="spk-head">spk</th>':'')
+    +((v.text||v.trans)?'<th class="tt-head">'+escHtml(mainTextName)+' / trans</th>':'')
     +'</tr>';
   tb.innerHTML=indices.slice(start,start+PAGE).map(i=>{
     const s=segs[i];
@@ -3982,8 +4020,8 @@ function renderTable(){
       +'<td contenteditable="true" data-k="id">'+escHtml(s.id)+'</td>'
       +(v.spk?'<td contenteditable="true" data-k="spk" title="話者ID">'+escHtml(s.spk||'')+'</td>':'')
       +((v.text||v.trans)?'<td class="ttcell">'
-        +(v.text?'<div class="ttline" contenteditable="true" data-k="text" title="'+escHtml(mainTextName)+'">'+escHtml(s.text)+'</div>':'')
-        +(v.trans?'<div class="ttline ttrans" contenteditable="true" data-k="note" title="trans（訳）">'+escHtml(s.note)+'</div>':'')
+        +(v.text?'<div class="tt-tier"><span class="tt-label" data-i18n-skip>'+escHtml(mainTextName)+'</span><div class="ttline" contenteditable="true" data-k="text" title="'+escHtml(mainTextName)+'">'+escHtml(s.text)+'</div></div>':'')
+        +(v.trans?'<div class="tt-tier"><span class="tt-label" data-i18n-skip>trans</span><div class="ttline ttrans" contenteditable="true" data-k="note" title="trans（訳）">'+escHtml(s.note)+'</div></div>':'')
        +'</td>':'')
       +'</tr>';
     if(subrowOn())h+=glossRowHtml(s,i);

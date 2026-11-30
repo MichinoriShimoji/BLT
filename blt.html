@@ -396,6 +396,7 @@ code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;font-size:1
   box-shadow:inset 0 3px 0 var(--accent)}
 .wstab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wstab .dot{color:var(--warn);font-size:10px;line-height:1}
+.session-unsaved{color:var(--warn)}
 .wstab .x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:4px;line-height:1}
 .wstab .x:hover{color:#fff;background:var(--danger)}
 #wsAdd{border:1px dashed var(--line);background:none;color:var(--accent);cursor:pointer;font-size:12.5px;font-weight:600;
@@ -763,16 +764,16 @@ html[data-theme="dark"] .dict-entry-card{--headword:#a8cfff;--pos-ink:#9ce7cb;--
 </style>
 <style id="monoSkinStyle">
 .mono-wordmark{display:none}
-/* Neutral tokens carry the hierarchy. Desaturate remaining inline icons and canvas overlays too. */
+/* Keep ordinary controls neutral. Reserve the review ink for items needing attention. */
 html[data-skin="mono"]{
-  color-scheme:light;filter:grayscale(1);background:var(--bg);
+  color-scheme:light;background:var(--bg);--review-ink:#a84419;
   --bg:#fff;--surface:#fff;--ink:#202020;--muted:#575757;--line:#ccc;
   --accent:#474747;--accent-soft:#ededed;--accent-ink:var(--ink);--sel:#d6d6d6;
   --warn:var(--ink);--danger:var(--ink);--done:var(--muted);--steel:var(--line);--steel-dark:var(--surface);
   --radius:3px;--radius-sm:3px;--shadow:none;--shadow-lg:none;accent-color:var(--accent)
 }
 html[data-skin="mono"][data-theme="dark"]{
-  color-scheme:dark;--bg:#181818;--surface:#222;--ink:#f2f2f2;--muted:#bdbdbd;--line:#555;
+  color-scheme:dark;--review-ink:#f39469;--bg:#181818;--surface:#222;--ink:#f2f2f2;--muted:#bdbdbd;--line:#555;
   --accent:#666;--accent-soft:#303030;--sel:#454545
 }
 html[data-skin="mono"] :is(header,#wsBar,#cardBrand,#brandInfo,#brandHero .bh-logo,#brandHero .bh-info,#logoTip){
@@ -827,14 +828,21 @@ html[data-skin="mono"] tr.selrow>td:first-child{box-shadow:inset 3px 0 var(--ink
 html[data-skin="mono"] .kwic-panel{--igt-gloss:var(--muted);--igt-hit:var(--sel);--igt-hit-ink:var(--ink)}
 html[data-skin="mono"] :is(.kwic-k mark,.exig .c.hit .m){color:var(--ink);background:var(--sel);text-decoration:underline}
 html[data-skin="mono"] .kwic-align .igt-form td.matched{box-shadow:inset 0 2px var(--ink)}
-html[data-skin="mono"] :is(#missNote,#missCtl.hot){color:var(--ink);background:var(--accent-soft);border:1px dashed var(--ink)}
+html[data-skin="mono"] #missNote{color:var(--ink);background:var(--accent-soft);border:1px dashed var(--ink)}
 html[data-skin="mono"] .fab-feedback{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
 html[data-skin="mono"] .fab-feedback:hover{background:var(--accent-soft)}
 html[data-skin="mono"] :focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-html[data-skin="mono"] dialog{filter:grayscale(1)}
+html[data-skin="mono"] :where(header,#entryPages,#cardBrand,#cardFile,#cardSeg,#cardAnnoCtl,#cardTable,#cardSymHelp,#cardExport,
+  #tabSearch,#anIndex,.exitem,.tybadge,.steplabel,#paletteCard,#entryVideo,#helpModal,#resumeMsg,#fbOverlay,.tour-mark,.tour-pop,
+  button,select,input){filter:grayscale(1)}
+html[data-skin="mono"] :is(.wstab .dot,#dictDirty,#alloUnsaved,.needs-review){color:var(--review-ink)}
+html[data-skin="mono"] #missCtl.hot{background:var(--surface);border-color:var(--line);border-style:solid}
+html[data-skin="mono"] #missCtl.hot #missCount{color:var(--review-ink)}
+html[data-skin="mono"] #missCtl button.hot{background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-skin="mono"] #missCtl button:enabled:hover{background:var(--accent-soft);border-color:var(--ink)}
+html[data-skin="mono"] :is(.eaf-mapping th,.folder-source pre){color:var(--ink);background:var(--surface)}
 html[data-skin="mono"] dialog::backdrop{background:rgb(0 0 0 / 55%)}
-/* Waveforms are drawn on white. Invert their tonal scale together in dark mode. */
-html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot){filter:invert(1)}
+html[data-skin="mono"][data-theme="dark"] :is(#palWave,.spkchip .dot){filter:invert(1)}
 </style>
 </head>
 <body>
@@ -1331,7 +1339,7 @@ html[data-skin="mono"][data-theme="dark"] :is(#wave,#ovw,#palWave,.spkchip .dot)
   <input type="file" id="languageFolderInput" webkitdirectory multiple hidden>
   <output class="note" id="folderStatus" role="status"></output>
   <label id="folderMode" hidden><input type="checkbox" id="useLanguageFolder"> 次回もこのフォルダを使う</label>
-  <details id="folderIssues" hidden><summary>読み込みの詳細</summary><pre id="folderIssueList"></pre></details>
+  <details id="folderIssues" hidden><summary class="needs-review">読み込みの詳細</summary><pre id="folderIssueList"></pre></details>
   <div class="folder-actions folder-footer">
     <button type="button" id="beginFolderTask" class="primary" hidden></button>
     <button type="button" id="pickTaskFiles">JSONを個別に選ぶ</button>
@@ -1661,7 +1669,7 @@ async function chooseEafTierRoles(groups){
     checks.push(()=>[...selects.values()].some(sel=>sel.value==='main'));
   }
   const footer=document.createElement('footer');form.append(footer);
-  const status=add(footer,'span','');status.setAttribute('aria-live','polite');
+  const status=add(footer,'span','');status.className='needs-review';status.setAttribute('aria-live','polite');
   const cancel=add(footer,'button',en?'Cancel':'キャンセル');cancel.type='button';cancel.onclick=()=>dlg.close('cancel');
   const ok=add(footer,'button',en?'Import':'取り込む');ok.type='submit';ok.value='import';
   function validate(){
@@ -2684,9 +2692,51 @@ function drawMiniWave(g,w,h,t0,t1,color,source=env){
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 function laneH(){return speakers.length>1?17:BAND_H}
 function bandH(){return laneH()*speakers.length}
-function drawSegmentEdges(g,x0,x1,top,bottom,spk,selected,col){
+const classicWaveInk={
+  paper:'#ffffff',ruler:'#eef2f0',rule:'#d3dad6',
+  lane:'#dde2ea',grid:'#e7ece9',multiGrid:'#eef1f0',
+  multiLane:'#d8ded9',ticks:'#8da39b',rulerText:'#5e6c67',
+  wave:'#828891',channelText:'#324c47',overview:'#aab2bf',
+  cursor:'#39424d',playhead:'#b4540f',edge:'#d99a14',
+  selectedBand:'#f5b942',selectedText:'#5d4203',pendingText:'#9a6b07',
+  shade:'#28322e',selection:'#f5b942'
+};
+const lightWaveInk={
+  paper:'#ffffff',ruler:'#f3f3f3',rule:'#cccccc',
+  lane:'#dedede',grid:'#e9e9e9',multiGrid:'#eeeeee',
+  multiLane:'#d8d8d8',ticks:'#707070',rulerText:'#505050',
+  wave:'#6a6a6a',channelText:'#333333',overview:'#929292',
+  cursor:'#303030',playhead:'#191919',edge:'#202020',
+  selectedBand:'#393939',selectedText:'#ffffff',pendingText:'#333333',
+  shade:'#383838',selection:'#777777'
+};
+// Invert each neutral ink once for the dark canvas, including the per-speaker inks.
+function inverseGray(hex){
+  return '#'+(255-parseInt(hex.slice(1,3),16)).toString(16).padStart(2,'0').repeat(3);
+}
+const darkWaveInk=Object.fromEntries(Object.entries(lightWaveInk).map(([key,color])=>[key,inverseGray(color)]));
+const darkSpeakerInks=MONO_SPEAKERS.map(inverseGray);
+function wavePalette(){
+  if(!monoSkin())return classicWaveInk;
+  return document.documentElement.dataset.theme==='dark'?darkWaveInk:lightWaveInk;
+}
+function waveSpeakerInk(id,ink){
+  if(ink!==darkWaveInk)return spkColor(id);
+  return darkSpeakerInks[Math.max(0,speakers.indexOf(id))%darkSpeakerInks.length];
+}
+function drawReviewStrips(g,width,start,end,y){
+  if(!monoSkin()||!$('chkMissed').checked||!missed.length||end<=start)return;
+  const scale=width/(end-start);
+  g.fillStyle=getComputedStyle(wave).getPropertyValue('--review-ink').trim();
+  for(const m of missed){
+    if(m.t1<=start||m.t0>=end)continue;
+    const x=Math.max(0,(m.t0-start)*scale);
+    g.fillRect(x,y,Math.max(2,(Math.min(end,m.t1)-start)*scale-x),4);
+  }
+}
+function drawSegmentEdges(g,x0,x1,top,bottom,spk,selected,col,ink){
   g.save();
-  g.strokeStyle=selected?(monoSkin()?'#171717':'#d99a14'):col;
+  g.strokeStyle=selected?ink.edge:col;
   g.lineWidth=selected?2:1;
   if(monoSkin()&&!selected)g.setLineDash(MONO_DASHES[Math.max(0,speakers.indexOf(spk))%MONO_DASHES.length]);
   g.beginPath();g.moveTo(x0+.5,top);g.lineTo(x0+.5,bottom);g.moveTo(x1-.5,top);g.lineTo(x1-.5,bottom);g.stroke();
@@ -2695,22 +2745,23 @@ function drawSegmentEdges(g,x0,x1,top,bottom,spk,selected,col){
 function draw(){
   const [g,w,h]=fitCanvas(wave);
   if(!env)return;
-  if(multiCh)return drawMulti(g,w,h);
+  const ink=wavePalette();
+  if(multiCh)return drawMulti(g,w,h,ink);
   const LH=laneH(), BH=bandH();
   const wy0=RULER_H, wy1=h-BH, cy=(wy0+wy1)/2;
   const span=view.t1-view.t0;
   // 背景（目盛り帯・波形・話者レーン）
-  g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
-  g.fillStyle='#eef2f0';g.fillRect(0,0,w,RULER_H);g.fillRect(0,wy1,w,BH);
-  g.strokeStyle='#d3dad6';g.beginPath();g.moveTo(0,wy0+.5);g.lineTo(w,wy0+.5);g.moveTo(0,wy1+.5);g.lineTo(w,wy1+.5);g.stroke();
+  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
+  g.fillStyle=ink.ruler;g.fillRect(0,0,w,RULER_H);g.fillRect(0,wy1,w,BH);
+  g.strokeStyle=ink.rule;g.beginPath();g.moveTo(0,wy0+.5);g.lineTo(w,wy0+.5);g.moveTo(0,wy1+.5);g.lineTo(w,wy1+.5);g.stroke();
   // 話者レーンの区切り線とラベル
   const laneY=id=>wy1+speakers.indexOf(id)*LH;
   if(speakers.length>1){
     g.font=MONO;
     speakers.forEach((id,li)=>{
       const y=wy1+li*LH;
-      if(li>0){g.strokeStyle='#dde2ea';g.beginPath();g.moveTo(0,y+.5);g.lineTo(w,y+.5);g.stroke()}
-      g.fillStyle=id===activeSpk?spkColor(id):'#8da39b';
+      if(li>0){g.strokeStyle=ink.lane;g.beginPath();g.moveTo(0,y+.5);g.lineTo(w,y+.5);g.stroke()}
+      g.fillStyle=id===activeSpk?waveSpeakerInk(id,ink):ink.ticks;
       g.fillText(id,3,y+LH/2+3);
     });
   }
@@ -2719,9 +2770,9 @@ function draw(){
   g.font=MONO;
   for(let t=Math.ceil(view.t0/step-1e-9)*step;t<=view.t1+1e-9;t+=step){
     const x=Math.round(tx(t))+.5;
-    g.strokeStyle='#e7ece9';g.beginPath();g.moveTo(x,wy0);g.lineTo(x,wy1);g.stroke();
-    g.strokeStyle='#8da39b';g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
-    g.fillStyle='#5e6c67';g.fillText(fmtTick(t,step),x+4,RULER_H-7);
+    g.strokeStyle=ink.grid;g.beginPath();g.moveTo(x,wy0);g.lineTo(x,wy1);g.stroke();
+    g.strokeStyle=ink.ticks;g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
+    g.fillStyle=ink.rulerText;g.fillText(fmtTick(t,step),x+4,RULER_H-7);
   }
   const stacked=env.channels?.length && env.channelView!=='mix';
   const lanes=stacked?(env.channelView==null?env.channels:[env.channels[env.channelView]]):[env];
@@ -2729,13 +2780,13 @@ function draw(){
   lanes.forEach((lane,index)=>{
     const y=wy0+index*height;
     g.save();g.translate(0,y);
-    g.fillStyle='#dde2ea';g.fillRect(0,height/2,w,1);
+    g.fillStyle=ink.lane;g.fillRect(0,height/2,w,1);
     if(index)g.fillRect(0,0,w,1);
-    drawMiniWave(g,w,height,view.t0,view.t1,'#828891',lane);
-    if(stacked){g.fillStyle='#324c47';g.fillText('Ch '+(env.channelView==null?index+1:Number(env.channelView)+1),4,13);}
+    drawMiniWave(g,w,height,view.t0,view.t1,ink.wave,lane);
+    if(stacked){g.fillStyle=ink.channelText;g.fillText('Ch '+(env.channelView==null?index+1:Number(env.channelView)+1),4,13);}
     if(Date.now()<thrShowUntil){
       const dy=Math.pow(10,(+$('thrDb').value)/20)*height*.45;
-      g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
+      g.strokeStyle=ink.playhead;g.setLineDash([5,4]);g.beginPath();
       for(const offset of [-dy,dy]){g.moveTo(0,height/2+offset);g.lineTo(w,height/2+offset);}
       g.stroke();
     }
@@ -2745,30 +2796,30 @@ function draw(){
   g.font=MONO;
   segs.forEach((s,i)=>{
     if(s.t1<view.t0||s.t0>view.t1)return;
-    const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=spkColor(s.spk);
-    g.fillStyle=seld?'rgba(245,185,66,.20)':hexA(col,.07);
+    const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel,col=waveSpeakerInk(s.spk,ink);
+    g.fillStyle=seld?hexA(ink.selection,.20):hexA(col,.07);
     g.fillRect(x0,wy0,x1-x0,wy1-wy0);
-    drawSegmentEdges(g,x0,x1,wy0,h,s.spk,seld,col);
+    drawSegmentEdges(g,x0,x1,wy0,h,s.spk,seld,col,ink);
     // 話者レーンのブロック＋番号・ID
     const ly=laneY(s.spk);
-    g.fillStyle=seld?'#f5b942':col;
+    g.fillStyle=seld?ink.selectedBand:col;
     g.fillRect(x0+1,ly+2,Math.max(2,x1-x0-2),LH-4);
     if(x1-x0>22){
       g.save();g.beginPath();g.rect(x0+1,ly,x1-x0-2,LH);g.clip();
-      g.fillStyle=seld?'#5d4203':'#fff';
+      g.fillStyle=seld?ink.selectedText:ink.paper;
       const label=(x1-x0>80&&s.id)?(i+1)+'  '+s.id:String(i+1);
       g.fillText(label,x0+6,ly+LH/2+3);
       g.restore();
     }
     if(seld){
       [[x0],[x1]].forEach(([x])=>{
-        g.fillStyle='#d99a14';g.fillRect(x-4,cy-11,8,22);
-        g.strokeStyle='#fff';g.strokeRect(x-3.5,cy-10.5,7,21);
+        g.fillStyle=ink.edge;g.fillRect(x-4,cy-11,8,22);
+        g.strokeStyle=ink.paper;g.strokeRect(x-3.5,cy-10.5,7,21);
       });
     }
   });
   // 取りこぼし候補（区間に入っていない有音）を強い赤で表示
-  if($('chkMissed').checked){
+  if(!monoSkin()&&$('chkMissed').checked){
     missed.forEach(m=>{
       if(m.t1<view.t0||m.t0>view.t1)return;
       const x0=tx(m.t0), wMis=Math.max(2,tx(m.t1)-x0);
@@ -2778,7 +2829,7 @@ function draw(){
       g.fillRect(x0,wy0+1,wMis,5);
       g.fillRect(x0+1,wy1+2,Math.max(2,wMis-2),BH-4);   // 話者レーン全体に赤ブロック（どの話者にも未割当）
       if(wMis>18){
-        g.fillStyle='#fff';
+        g.fillStyle=ink.paper;
         g.fillText('！',x0+5,wy1+BH/2+3);
       }
     });
@@ -2794,57 +2845,60 @@ function draw(){
   if(rub){
     const a=Math.min(rub.t0,rub.t1),b=Math.max(rub.t0,rub.t1);
     const x0=tx(a),x1=tx(b);
-    g.fillStyle='rgba(245,185,66,.25)';g.fillRect(x0,wy0,x1-x0,wy1-wy0);
-    g.strokeStyle='#d99a14';g.setLineDash(drag?[]:[6,4]);
+    g.fillStyle=hexA(ink.selection,.25);g.fillRect(x0,wy0,x1-x0,wy1-wy0);
+    g.strokeStyle=ink.edge;g.setLineDash(drag?[]:[6,4]);
     g.strokeRect(x0+.5,wy0+.5,Math.max(1,x1-x0),wy1-wy0-1);
     g.setLineDash([]);
-    g.fillStyle='#9a6b07';
+    g.fillStyle=ink.pendingText;
     g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,wy0+16);
     if(!drag){
       g.fillText('Enterで確定 ／ Escで取消',x0+6,wy0+32);
-      g.fillStyle='#d99a14';
+      g.fillStyle=ink.edge;
       g.fillRect(x0-4,cy-11,8,22);g.fillRect(x1-4,cy-11,8,22);
-      g.strokeStyle='#fff';g.strokeRect(x0-3.5,cy-10.5,7,21);g.strokeRect(x1-3.5,cy-10.5,7,21);
+      g.strokeStyle=ink.paper;g.strokeRect(x0-3.5,cy-10.5,7,21);g.strokeRect(x1-3.5,cy-10.5,7,21);
     }
   }
   // 再生カーソル
   if(cursorT!=null&&cursorT>=view.t0&&cursorT<=view.t1){
     const x=Math.round(tx(cursorT))+.5;
-    g.strokeStyle='#39424d';g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
-    g.fillStyle='#39424d';
+    g.strokeStyle=ink.cursor;g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
+    g.fillStyle=ink.cursor;
     g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
   }
-  drawPlayhead(g,h);
+  drawPlayhead(g,h,ink);
+  drawReviewStrips(g,w,view.t0,view.t1,RULER_H+1);
 }
-function drawPlayhead(g,h){
+function drawPlayhead(g,h,ink){
   const p=(typeof actAudio!=='undefined'&&actAudio)?actAudio:$('player');
   if(p.paused||p.currentTime<view.t0||p.currentTime>view.t1)return;
   const x=tx(p.currentTime);
-  g.strokeStyle='#b4540f';g.lineWidth=2;
+  g.strokeStyle=ink.playhead;g.lineWidth=2;
   g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();g.lineWidth=1;
 }
 function drawOvw(){
   const [g,w,h]=fitCanvas(ovw);
   if(!env)return;
-  g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
-  drawMiniWave(g,w,h-8,0,env.dur,'#aab2bf');
+  const ink=wavePalette();
+  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
+  drawMiniWave(g,w,h-8,0,env.dur,ink.overview);
   // 区間マーカー（話者色）
   segs.forEach((s,i)=>{
-    g.fillStyle=i===sel?'#d99a14':hexA(spkColor(s.spk),.65);
+    g.fillStyle=i===sel?ink.edge:hexA(waveSpeakerInk(s.spk,ink),.65);
     g.fillRect(s.t0/env.dur*w,h-7,Math.max(1.5,(s.t1-s.t0)/env.dur*w),6);
   });
   // 取りこぼしマーカー（上端の赤）
-  if($('chkMissed').checked){
+  if(!monoSkin()&&$('chkMissed').checked){
     g.fillStyle='#d92626';
     missed.forEach(m=>g.fillRect(m.t0/env.dur*w,1,Math.max(2,(m.t1-m.t0)/env.dur*w),5));
   }
   // 表示範囲外を減光し、表示範囲を枠で示す
   const vx0=view.t0/env.dur*w, vx1=view.t1/env.dur*w;
-  g.fillStyle='rgba(40,50,46,.13)';
+  g.fillStyle=hexA(ink.shade,.13);
   g.fillRect(0,0,vx0,h);g.fillRect(vx1,0,w-vx1,h);
-  g.strokeStyle='#d99a14';g.lineWidth=2;
+  g.strokeStyle=ink.edge;g.lineWidth=2;
   g.strokeRect(vx0+1,1,Math.max(4,vx1-vx0-2),h-2);
   g.lineWidth=1;
+  drawReviewStrips(g,w,0,env.dur,1);
 }
 
 /* ---------- マルチチャンネル：話者ごとの波形を縦に積んで描画 ---------- */
@@ -2874,28 +2928,28 @@ function applyWaveHeight(){
     wave.style.height='';
   }
 }
-function drawMulti(g,w,h){
+function drawMulti(g,w,h,ink){
   const N=Math.max(1,speakers.length), top=RULER_H, TH=(h-top)/N, span=view.t1-view.t0;
   // 背景・ルーラー
-  g.fillStyle='#fff';g.fillRect(0,0,w,h);
-  g.fillStyle='#eef2f0';g.fillRect(0,0,w,RULER_H);
-  g.strokeStyle='#d3dad6';g.beginPath();g.moveTo(0,top+.5);g.lineTo(w,top+.5);g.stroke();
+  g.fillStyle=ink.paper;g.fillRect(0,0,w,h);
+  g.fillStyle=ink.ruler;g.fillRect(0,0,w,RULER_H);
+  g.strokeStyle=ink.rule;g.beginPath();g.moveTo(0,top+.5);g.lineTo(w,top+.5);g.stroke();
   // 時間目盛り＋縦グリッド（全高）
   const step=niceStep(span/Math.max(2,w/90));
   g.font=MONO;
   for(let t=Math.ceil(view.t0/step-1e-9)*step;t<=view.t1+1e-9;t+=step){
     const x=Math.round(tx(t))+.5;
-    g.strokeStyle='#eef1f0';g.beginPath();g.moveTo(x,top);g.lineTo(x,h);g.stroke();
-    g.strokeStyle='#8da39b';g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
-    g.fillStyle='#5e6c67';g.fillText(fmtTick(t,step),x+4,RULER_H-7);
+    g.strokeStyle=ink.multiGrid;g.beginPath();g.moveTo(x,top);g.lineTo(x,h);g.stroke();
+    g.strokeStyle=ink.ticks;g.beginPath();g.moveTo(x,RULER_H-6);g.lineTo(x,RULER_H);g.stroke();
+    g.fillStyle=ink.rulerText;g.fillText(fmtTick(t,step),x+4,RULER_H-7);
   }
   // 各話者バンド
   speakers.forEach((spk,si)=>{
     const y0=top+si*TH, y1=y0+TH, cy=(y0+y1)/2, amp=TH/2*0.82;
-    const tr=trackOf(spk), e=tr?tr.env:null, col=spkColor(spk), act=spk===activeSpk;
+    const tr=trackOf(spk), e=tr?tr.env:null, col=waveSpeakerInk(spk,ink), act=spk===activeSpk;
     if(act){g.fillStyle=hexA(col,.05);g.fillRect(0,y0,w,TH)}
-    if(si>0){g.strokeStyle='#d8ded9';g.beginPath();g.moveTo(0,y0+.5);g.lineTo(w,y0+.5);g.stroke()}
-    g.strokeStyle='#e7ece9';g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
+    if(si>0){g.strokeStyle=ink.multiLane;g.beginPath();g.moveTo(0,y0+.5);g.lineTo(w,y0+.5);g.stroke()}
+    g.strokeStyle=ink.grid;g.beginPath();g.moveTo(0,cy+.5);g.lineTo(w,cy+.5);g.stroke();
     // 波形（その話者のenv）
     if(e){
       g.fillStyle=act||monoSkin()?col:'#9aa3ab';
@@ -2915,7 +2969,7 @@ function drawMulti(g,w,h){
     // しきい値線（スライダー操作直後・アクティブ話者のみ）
     if(act&&Date.now()<thrShowUntil){
       const thr=Math.pow(10,(+$('thrDb').value)/20);
-      g.strokeStyle='#b4540f';g.setLineDash([5,4]);g.beginPath();
+      g.strokeStyle=ink.playhead;g.setLineDash([5,4]);g.beginPath();
       g.moveTo(0,cy-thr*amp);g.lineTo(w,cy-thr*amp);g.moveTo(0,cy+thr*amp);g.lineTo(w,cy+thr*amp);
       g.stroke();g.setLineDash([]);
     }
@@ -2923,18 +2977,18 @@ function drawMulti(g,w,h){
     segs.forEach((s,i)=>{
       if(s.spk!==spk||s.t1<view.t0||s.t0>view.t1)return;
       const x0=tx(s.t0),x1=tx(s.t1),seld=i===sel;
-      g.fillStyle=seld?'rgba(245,185,66,.22)':hexA(col,.12);
+      g.fillStyle=seld?hexA(ink.selection,.22):hexA(col,.12);
       g.fillRect(x0,y0+1,x1-x0,TH-2);
-      drawSegmentEdges(g,x0,x1,y0,y1,spk,seld,col);
+      drawSegmentEdges(g,x0,x1,y0,y1,spk,seld,col,ink);
       if(x1-x0>16){
-        g.fillStyle=seld?'#9a6b07':col;
+        g.fillStyle=seld?ink.pendingText:col;
         g.fillText((x1-x0>80&&s.id)?(i+1)+'  '+s.id:String(i+1),x0+4,y1-5);
       }
-      if(seld){[[x0],[x1]].forEach(([x])=>{g.fillStyle='#d99a14';g.fillRect(x-4,cy-11,8,22);g.strokeStyle='#fff';g.strokeRect(x-3.5,cy-10.5,7,21)})}
+      if(seld){[[x0],[x1]].forEach(([x])=>{g.fillStyle=ink.edge;g.fillRect(x-4,cy-11,8,22);g.strokeStyle=ink.paper;g.strokeRect(x-3.5,cy-10.5,7,21)})}
     });
   });
   // 取りこぼし候補（合成env基準・全話者横断の上端赤帯）
-  if($('chkMissed').checked){
+  if(!monoSkin()&&$('chkMissed').checked){
     missed.forEach(m=>{
       if(m.t1<view.t0||m.t0>view.t1)return;
       const x0=tx(m.t0), wMis=Math.max(2,tx(m.t1)-x0);
@@ -2952,23 +3006,24 @@ function drawMulti(g,w,h){
   const rub=(drag&&drag.mode==='create')?{t0:drag.ta,t1:drag.tb}:pend;
   if(rub){
     const a=Math.min(rub.t0,rub.t1),b=Math.max(rub.t0,rub.t1), x0=tx(a),x1=tx(b);
-    g.fillStyle='rgba(245,185,66,.25)';g.fillRect(x0,ay0,x1-x0,TH);
-    g.strokeStyle='#d99a14';g.setLineDash(drag?[]:[6,4]);
+    g.fillStyle=hexA(ink.selection,.25);g.fillRect(x0,ay0,x1-x0,TH);
+    g.strokeStyle=ink.edge;g.setLineDash(drag?[]:[6,4]);
     g.strokeRect(x0+.5,ay0+.5,Math.max(1,x1-x0),TH-1);g.setLineDash([]);
-    g.fillStyle='#9a6b07';g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,ay0+14);
+    g.fillStyle=ink.pendingText;g.fillText(a.toFixed(2)+' – '+b.toFixed(2)+' 秒（長さ '+(b-a).toFixed(2)+'）',x0+6,ay0+14);
     if(!drag){
       g.fillText('Enterで確定 ／ Escで取消',x0+6,ay0+28);
-      g.fillStyle='#d99a14';g.fillRect(x0-4,acy-11,8,22);g.fillRect(x1-4,acy-11,8,22);
-      g.strokeStyle='#fff';g.strokeRect(x0-3.5,acy-10.5,7,21);g.strokeRect(x1-3.5,acy-10.5,7,21);
+      g.fillStyle=ink.edge;g.fillRect(x0-4,acy-11,8,22);g.fillRect(x1-4,acy-11,8,22);
+      g.strokeStyle=ink.paper;g.strokeRect(x0-3.5,acy-10.5,7,21);g.strokeRect(x1-3.5,acy-10.5,7,21);
     }
   }
   // 再生カーソル（全高）
   if(cursorT!=null&&cursorT>=view.t0&&cursorT<=view.t1){
     const x=Math.round(tx(cursorT))+.5;
-    g.strokeStyle='#39424d';g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
-    g.fillStyle='#39424d';g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
+    g.strokeStyle=ink.cursor;g.beginPath();g.moveTo(x,RULER_H);g.lineTo(x,h);g.stroke();
+    g.fillStyle=ink.cursor;g.beginPath();g.moveTo(x-5,RULER_H);g.lineTo(x+5,RULER_H);g.lineTo(x,RULER_H+7);g.closePath();g.fill();
   }
-  drawPlayhead(g,h);
+  drawPlayhead(g,h,ink);
+  drawReviewStrips(g,w,view.t0,view.t1,RULER_H+1);
 }
 // ポインタY→話者バンド（multiモード）
 function bandAtY(y){
@@ -4297,7 +4352,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   const c=comboOf(e);
-  const warn=t=>{const el=$('palKeyPop');if(el&&el.style.display!=='none')el.innerHTML='<div class="fx">'+palKeyPopSym(palKeyWaitFor)+'<span class="warn2">'+t+'</span></div>';};
+  const warn=t=>{const el=$('palKeyPop');if(el&&el.style.display!=='none')el.innerHTML='<div class="fx">'+palKeyPopSym(palKeyWaitFor)+'<span class="warn2 needs-review">'+t+'</span></div>';};
   if(!c){warn('修飾キー（⌃⌥ など）と一緒に押してください');return}
   if(IS_MAC&&/^Alt\+/.test(c)){   // ⌥単独は macOS 側が先に処理してしまう（⌥Z→Ω など）
     warn('⌥ だけは macOS が先に使ってしまいます。⌃⌥（Ctrl＋Option）などにしてください');
@@ -5850,7 +5905,7 @@ function corpusSessionsHtml(){
       +'<span class="rid" style="min-width:150px">'+escHtml(c.name)+'</span>'
       +'<span class="note" style="min-width:150px">'+c.segs.length+'レコード'+(c.multiCh?(' / '+need+'チャンネル'):'')+'</span>'
       +'<button type="button" class="rowbtn" data-wav="'+i+'">'+(ok?'✓ 音声あり':'♪ WAVを添付')+'</button>'
-      +(c.dirty?'<button type="button" class="rowbtn" data-save="'+i+'" style="color:var(--accent);border:1px solid var(--accent);border-radius:6px" title="整理（統一・書き換え・消去）を反映した新しい .json を書き出します。元のファイルは変わりません">⬇ 修正版を保存</button><span class="note" style="color:var(--warn)">● 未保存の修正あり</span>':'')
+      +(c.dirty?'<button type="button" class="rowbtn" data-save="'+i+'" style="color:var(--accent);border:1px solid var(--accent);border-radius:6px" title="整理（統一・書き換え・消去）を反映した新しい .json を書き出します。元のファイルは変わりません">⬇ 修正版を保存</button><span class="note session-unsaved needs-review">● 未保存の修正あり</span>':'')
       +'<span class="note" style="color:'+(ok?'var(--done)':'var(--muted)')+'">'
         +(ok?escHtml(c.multiCh?Object.keys(c.tracks).map(k=>k+'='+c.tracks[k].file.name).join(' / '):c.wav.file.name)
             :(c.multiCh?('未添付（'+need+'つのWAVが必要）'):'未添付＝辞書に音声が入りません'))
@@ -6055,7 +6110,8 @@ async function readLanguageFolder(name,files,notes=[]){
 async function loadLanguageFolder(discover){
   if(dictionaryBusy)return;
   setDictionaryBusy(true);
-  const out=$('folderStatus');out.textContent='言語フォルダを読み込み中…';
+  const out=$('folderStatus');out.classList.remove('needs-review');out.textContent='言語フォルダを読み込み中…';
+  $('folderIssues').hidden=true;
   try{
     const {name,files,skipped}=await discover();
     const folder=await readLanguageFolder(name,files,skipped);
@@ -6064,12 +6120,13 @@ async function loadLanguageFolder(discover){
       languageFolder=folder;$('beginFolderTask').hidden=false;
       out.replaceChildren(name+' · '+folder.sources.length+' ',Object.assign(document.createElement('span'),{textContent:'プロジェクト'}),' / '+folder.recordings+' WAV');
     }else{
+      out.classList.add('needs-review');
       out.textContent=name+' — '+(languageFolder?'読み込めるプロジェクトがありません。現在の選択: '+languageFolder.name:'読み込めるプロジェクトがありません。');
     }
     $('folderIssues').hidden=!folder.notes.length;
     $('folderIssueList').textContent=folder.notes.join('\n');
     return ready;
-  }catch(e){out.textContent='フォルダを読み込めません: '+e.message+(languageFolder?' / '+languageFolder.name:'');}
+  }catch(e){out.classList.add('needs-review');out.textContent='フォルダを読み込めません: '+e.message+(languageFolder?' / '+languageFolder.name:'');}
   finally{setDictionaryBusy(false);}
 }
 // Store the handle, never the annotations or recordings. Use a separate key per BLT location.
@@ -6167,6 +6224,7 @@ $('resumeLanguageFolder').onclick=async()=>{
     if(version!==folderChoiceVersion)return;
     if(access==='granted'){await useFolderHandle(handle,false);return;}
   }catch{/* The saved directory may have been moved or permission withdrawn. */}
+  $('folderStatus').classList.add('needs-review');
   $('folderStatus').textContent='前回のフォルダへのアクセスが許可されていません。「言語フォルダを選ぶ」から選び直せます。';
 };
 $('useLanguageFolder').onchange=()=>{
@@ -7218,6 +7276,7 @@ $('dlDict').addEventListener('click',async()=>{
     if(d){ root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme','dark'); }
     try{ localStorage.setItem(KEY, d?'light':'dark'); }catch(e){}
     sync();
+    if(monoSkin()&&env){draw();drawOvw();}
   });
   sync();
 })();
